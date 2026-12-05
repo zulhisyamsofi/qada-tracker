@@ -6,6 +6,10 @@ Each version tag identifies one feature edition.
 
 Adds a static Flutter web demonstration sharing the Android screens and domain logic. It uses separate IndexedDB-backed SQLite storage, synthetic records, fixed sample times, a visible demo banner, and Reset demo. Android notifications/widgets remain unavailable on the browser. Native database initialization and platform detection are conditionally imported so Android keeps its existing storage and service behavior. Uses JavaScript-safe replacement ID bounds and retires stale Undo messages when resetting the demo. Includes build/hosting instructions and a zipped static site; no live deployment is claimed.
 
+## v1.36.0 — Missed prayer window cutoff
+
+Today and History keep Missed tappable and accept a new mark when the next scheduled prayer starts. Isyak uses Subuh on the following day, including when marking Isyak from History after midnight. An early tap shows the next prayer’s start time in English or Malay and leaves the prayer record and qada balance unchanged. Done and clearing an existing Missed mark work as before.
+
 ## v1.35.0 — Stable prayer updates and start-time checks
 
 Ordinary prayer updates keep the loaded timetable instead of briefly showing a loading message and moving Today’s list. Prayer card typography and status lines keep their dimensions stable when Done is selected, including narrow screens and scrolled positions. Real place changes, manual refresh, midnight, and resume still refresh prayer times.
