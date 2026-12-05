@@ -2,8 +2,22 @@ import 'package:drift/drift.dart';
 import 'package:drift/wasm.dart';
 import 'package:sqlite3/wasm.dart';
 
-// A distinct browser-only database; never connected to Android/private data.
-Future<QueryExecutor> openExecutor() async {
+Future<QueryExecutor> openExecutor({required bool demo}) async {
+  if (demo) return _openDemo();
+
+  final result = await WasmDatabase.open(
+    databaseName: 'qada-tracker-personal',
+    sqlite3Uri: Uri.base.resolve('sqlite3.wasm'),
+    driftWorkerUri: Uri.base.resolve('drift_worker.dart.js'),
+  );
+  if (result.chosenImplementation == WasmStorageImplementation.inMemory) {
+    await result.resolvedExecutor.executor.close();
+    throw StateError('Allow browser storage and reload to open your journal.');
+  }
+  return result.resolvedExecutor;
+}
+
+Future<QueryExecutor> _openDemo() async {
   final sqlite = await WasmSqlite3.loadFromUrl(
     Uri.base.resolve('sqlite3.wasm'),
   );

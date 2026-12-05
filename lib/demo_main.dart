@@ -94,7 +94,7 @@ class DemoBootstrap extends StatefulWidget {
 class _DemoBootstrapState extends State<DemoBootstrap> {
   late final Future<JournalDatabase> database = openDemo();
   Future<JournalDatabase> openDemo() async {
-    final db = await JournalDatabase.open();
+    final db = await JournalDatabase.open(demo: true);
     final exists = await db.customSelect('SELECT id FROM journal').get();
     if (exists.isEmpty) await db.save(demoJournal());
     return db;

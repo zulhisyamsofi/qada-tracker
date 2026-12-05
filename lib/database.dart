@@ -10,8 +10,8 @@ import 'model.dart';
 // validates the entire document before any write, including backup restores.
 class JournalDatabase extends GeneratedDatabase {
   JournalDatabase(super.executor);
-  static Future<JournalDatabase> open() async {
-    return JournalDatabase(await storage.openExecutor());
+  static Future<JournalDatabase> open({bool demo = false}) async {
+    return JournalDatabase(await storage.openExecutor(demo: demo));
   }
 
   @override
