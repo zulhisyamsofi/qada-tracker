@@ -33,26 +33,77 @@ abstract final class PrayerRecordingPolicy {
       final newPerformed =
           after.status(now, prayer) == PrayerStatus.performed &&
           before.status(now, prayer) != PrayerStatus.performed;
-      final newMissed =
-          after.status(now, prayer) == PrayerStatus.missed &&
-          after.replacementFor(now, prayer) == null &&
-          (before.status(now, prayer) != PrayerStatus.missed ||
-              before.replacementFor(now, prayer) != null);
-      if (!newLinkedCompletion && !newPerformed && !newMissed) continue;
-      final action = newMissed ? 'missed' : 'performed';
+      if (!newLinkedCompletion && !newPerformed) continue;
       final time = timeFor(calendar, after.prayerTimes.place.key, now, prayer);
       if (time == null) {
         throw StateError(
           'Refresh today’s prayer times for ${after.prayerTimes.place.label} '
-          'before marking ${prayer.label} $action.',
+          'before marking ${prayer.label} performed.',
         );
       }
       if (now.isBefore(time.at)) {
         throw StateError(
           '${prayer.label} starts at ${formatPrayerTime(time.time)} (${calendar!.timezone}). '
-          'You can mark it $action then.',
+          'You can mark it performed then.',
         );
       }
+    }
+
+    final linkedBefore = _linkedPrayers(before);
+    final linkedAfter = _linkedPrayers(after);
+    for (final row in after.records.entries) {
+      for (final mark in row.value.entries) {
+        final prayer = mark.key;
+        final slot = (row.key, prayer);
+        if (mark.value != PrayerStatus.missed || linkedAfter.contains(slot)) {
+          continue;
+        }
+        if (before.records[row.key]?[prayer] != PrayerStatus.missed ||
+            linkedBefore.contains(slot)) {
+          _validateMissed(after, calendar, now, parseDay(row.key), prayer);
+        }
+      }
+    }
+  }
+
+  static Set<(String, Prayer)> _linkedPrayers(Journal journal) => {
+    for (final entry in journal.replacements)
+      if (entry.missedDate != null) (dateKey(entry.missedDate!), entry.prayer),
+  };
+
+  static void _validateMissed(
+    Journal journal,
+    PrayerCalendar? calendar,
+    DateTime now,
+    DateTime day,
+    Prayer prayer,
+  ) {
+    final overnight = prayer == Prayer.isyak;
+    final cutoffDay = overnight ? nextDay(day) : day;
+    final nextPrayer = overnight
+        ? Prayer.subuh
+        : Prayer.values[prayer.index + 1];
+    final place = journal.prayerTimes.place;
+    final cutoff = timeFor(calendar, place.key, cutoffDay, nextPrayer);
+    if (cutoff == null) {
+      // The Malaysian timetable is only cached for a limited range. A past
+      // cutoff date that has ended in Malaysia (UTC+8) is safe to backfill.
+      final endOfDate = DateTime.utc(
+        cutoffDay.year,
+        cutoffDay.month,
+        cutoffDay.day + 1,
+      ).subtract(const Duration(hours: 8));
+      if (cutoffDay.isBefore(dayOnly(now)) && !now.isBefore(endOfDate)) return;
+      throw StateError(
+        'Prayer times for ${dateKey(cutoffDay)} in ${place.label} are unavailable. '
+        'Refresh before marking ${prayer.label} missed.',
+      );
+    }
+    if (now.isBefore(cutoff.at)) {
+      throw StateError(
+        'The ${prayer.label} prayer window is still open. '
+        '${nextPrayer.label} starts at ${formatPrayerTime(cutoff.time)} (${calendar!.timezone}).',
+      );
     }
   }
 }

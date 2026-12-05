@@ -11,7 +11,7 @@ void main() {
     'rapid changes serialize and failed changes do not poison the queue',
     () async {
       final db = JournalDatabase(NativeDatabase.memory());
-      final now = DateTime(2026, 11, 13, 12);
+      final now = DateTime.utc(2026, 11, 13, 12);
       await seedPrayerCalendar(db, now);
       final container = ProviderContainer(
         overrides: [

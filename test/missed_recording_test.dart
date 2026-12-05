@@ -17,10 +17,11 @@ void main() {
   setUpAll(fonts);
   for (final language in AppLanguage.values) {
     testWidgets(
-      'Missed is blocked early, saved at start, and can be cleared offline ${language.name}',
+      'Today keeps Missed tappable and saves it at the next prayer ${language.name}',
       (t) async {
         phone(t);
-        var now = DateTime.utc(2026, 11, 13, 2);
+        final cutoff = DateTime.utc(2026, 11, 13, 8, 22);
+        var now = cutoff.subtract(const Duration(milliseconds: 1));
         final day = dayOnly(now);
         final db = JournalDatabase(NativeDatabase.memory());
         final api = FakeTimesApi()..fail = true;
@@ -40,15 +41,17 @@ void main() {
           );
           await t.pumpAndSettle();
           final missed = missedButton(Prayer.zohor, day);
+          expect(t.widget<OutlinedButton>(missed).onPressed, isNotNull);
           await tap(t, missed);
           expect((await db.load(now)).toJson(), original.toJson());
           expect(actionSelected(t, missed), isFalse);
-          expect(find.textContaining('1:00 PM'), findsWidgets);
+          expect(t.widget<OutlinedButton>(missed).onPressed, isNotNull);
+          expect(find.byType(SnackBar), findsOneWidget);
           expect(
             find.textContaining(
               language == AppLanguage.en
-                  ? 'mark it missed then'
-                  : 'menandakan tertinggal',
+                  ? 'The Zohor prayer window is still open. Asar starts at 4:22 PM'
+                  : 'Waktu solat Zohor masih berlangsung. Waktu Asar bermula pada 4:22 PM',
             ),
             findsOneWidget,
           );
@@ -56,7 +59,7 @@ void main() {
           await t.pumpAndSettle();
           expect(find.byType(SnackBar), findsNothing);
           // The write must read the fresh clock, even without a resume/reopen.
-          now = DateTime.utc(2026, 11, 13, 5);
+          now = cutoff;
           await tap(t, missed);
           expect(
             (await db.load(now)).status(day, Prayer.zohor),
@@ -96,4 +99,66 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'History keeps Isyak Missed tappable after midnight until Subuh',
+    (t) async {
+      phone(t);
+      final day = DateTime(2026, 11, 13);
+      final db = JournalDatabase(NativeDatabase.memory());
+      final original = Journal(startDate: day);
+      final cutoff = DateTime.utc(2026, 11, 13, 21, 48);
+      final beforeCutoff = cutoff.subtract(const Duration(milliseconds: 1));
+      await db.save(original);
+      await seedPrayerCalendar(db, beforeCutoff);
+      final calendar = (await db.loadCalendar())!;
+      var now = calendar.localNow(beforeCutoff);
+      expect(dateKey(now), '2026-11-14');
+      try {
+        await t.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseProvider.overrideWith((ref) async => db),
+              clockProvider.overrideWithValue(() => now),
+              fakePrayerTimes,
+            ],
+            child: const QadaApp(),
+          ),
+        );
+        await t.pumpAndSettle();
+        await tap(t, find.text('History').last);
+        final missed = missedButton(Prayer.isyak, day);
+        await t.scrollUntilVisible(
+          missed,
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(t.widget<OutlinedButton>(missed).onPressed, isNotNull);
+        await tap(t, missed);
+        expect(find.byType(SnackBar), findsOneWidget);
+        expect(
+          find.textContaining(
+            'The Isyak prayer window is still open. Subuh starts at 5:48 AM',
+          ),
+          findsOneWidget,
+        );
+        expect((await db.load(now)).toJson(), original.toJson());
+        expect(actionSelected(t, missed), isFalse);
+        expect(t.widget<OutlinedButton>(missed).onPressed, isNotNull);
+
+        await t.pump(const Duration(seconds: 5));
+        await t.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+        now = calendar.localNow(cutoff);
+        await tap(t, missed);
+        final saved = await db.load(now);
+        expect(saved.status(day, Prayer.isyak), PrayerStatus.missed);
+        expect(saved.balance(Prayer.isyak), 1);
+        expect(actionSelected(t, missed), isTrue);
+      } finally {
+        await t.pumpWidget(const SizedBox());
+        await db.close();
+      }
+    },
+  );
 }

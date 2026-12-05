@@ -34,7 +34,7 @@ class FakeTimesApi extends PrayerTimesApi {
 }
 
 void main() {
-  final now = DateTime.utc(2026, 11, 13, 2);
+  final now = DateTime.utc(2026, 11, 13, 5);
   late JournalDatabase db;
   late ProviderContainer container;
   late FakeTimesApi api;
