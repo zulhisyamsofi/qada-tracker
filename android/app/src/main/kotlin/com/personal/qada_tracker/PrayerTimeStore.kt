@@ -23,7 +23,12 @@ internal data class SavedPrayerCalendar(val key: String, val timezone: String, v
         return entries.count { it.date == today } == 5 && entries.last().at > now + 14 * 24 * 60 * 60 * 1000L
     }
     fun json(): JSONObject = JSONObject().put("version", 1).put("sourceKey", key).put("timezone", timezone).put("fetchedAt", fetchedAt).put("zone", zone)
-        .put("entries", JSONArray().apply { entries.forEach { put(JSONObject().put("prayer", it.prayer).put("at", it.at).put("date", it.date).put("time", it.time)) } })
+        .put("entries", JSONArray().apply {
+            entries.forEach { slot ->
+                put(JSONObject().put("prayer", slot.prayer).put("at", slot.at)
+                    .put("date", slot.date).put("time", slot.time).put("sunriseAt", slot.sunriseAt))
+            }
+        })
 }
 
 internal object PrayerTimeStore {
@@ -61,9 +66,12 @@ internal object PrayerTimeStore {
         val array = root.getJSONArray("entries")
         val slots = (0 until array.length()).map { index ->
             val row = array.getJSONObject(index)
-            val slot = PrayerSlot(row.getString("prayer"), row.getLong("at"), row.getString("date"), row.getString("time"))
+            val sunrise = if (row.isNull("sunriseAt")) null else row.getLong("sunriseAt")
+            val slot = PrayerSlot(row.getString("prayer"), row.getLong("at"), row.getString("date"), row.getString("time"), sunrise)
             require(slot.prayer in PrayerTimePolicy.names && seen.add("${slot.date}/${slot.prayer}"))
             require(formatter.format(Date(slot.at)) == "${slot.date} ${slot.time}")
+            require(sunrise == null || slot.prayer == "subuh" && sunrise > slot.at &&
+                formatter.format(Date(sunrise)).startsWith("${slot.date} "))
             slot
         }.sortedBy { it.at }
         require(slots.isNotEmpty() && slots.groupBy { it.date }.values.all { it.size == 5 })

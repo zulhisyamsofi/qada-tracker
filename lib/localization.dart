@@ -395,6 +395,8 @@ const malay = <String, String>{
       "Perubahan ini akan menjadikan baki {value} negatif. Batalkan penggantian qada yang berkenaan dahulu.",
   "The {value} prayer window is still open. {value} starts at {value} ({value}).":
       "Waktu solat {value} masih berlangsung. Waktu {value} bermula pada {value} ({value}).",
+  "The Subuh prayer window is still open. Sunrise (Syuruk) is at {value} ({value}).":
+      "Waktu solat Subuh masih berlangsung. Syuruk pada {value} ({value}).",
   "Prayer times for {value} in {value} are unavailable. Refresh before marking {value} missed.":
       "Waktu solat bagi {value} di {value} tidak tersedia. Muat semula sebelum menandakan {value} tertinggal.",
   "{value} starts at {value} ({value}). You can mark it performed then.":

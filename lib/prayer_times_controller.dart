@@ -52,7 +52,10 @@ class PrayerTimesController extends AsyncNotifier<PrayerTimesData> {
     final db = await ref.read(databaseProvider.future);
     final stored = await db.loadCalendar();
     final cached = stored?.sourceKey == settings.place.key ? stored : null;
-    if (!force && cached != null && cached.fresh(now)) {
+    if (!force &&
+        cached != null &&
+        cached.fresh(now) &&
+        cached.today(now).any((time) => time.sunriseAt != null)) {
       return PrayerTimesData(cached);
     }
     try {

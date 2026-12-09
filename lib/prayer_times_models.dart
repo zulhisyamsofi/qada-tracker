@@ -120,14 +120,17 @@ class PrayerTime {
     required this.at,
     required this.date,
     required this.time,
+    this.sunriseAt,
   });
   final String prayer, date, time;
   final DateTime at;
+  final DateTime? sunriseAt;
   Map<String, dynamic> toJson() => {
     'prayer': prayer,
     'at': at.millisecondsSinceEpoch,
     'date': date,
     'time': time,
+    if (sunriseAt != null) 'sunriseAt': sunriseAt!.millisecondsSinceEpoch,
   };
 }
 
@@ -197,6 +200,12 @@ class PrayerCalendar {
         at: DateTime.fromMillisecondsSinceEpoch(e['at'] as int, isUtc: true),
         date: date,
         time: time,
+        sunriseAt: e['sunriseAt'] == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(
+                e['sunriseAt'] as int,
+                isUtc: true,
+              ),
       );
     }).toList()..sort((a, b) => a.at.compareTo(b.at));
     final calendar = PrayerCalendar(
@@ -215,6 +224,13 @@ class PrayerCalendar {
           '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
       if (calendar.dateAt(e.at) != e.date || localTime != e.time) {
         throw const FormatException('Inconsistent prayer timezone.');
+      }
+      final sunrise = e.sunriseAt;
+      if (sunrise != null &&
+          (e.prayer != 'subuh' ||
+              !sunrise.isAfter(e.at) ||
+              calendar.dateAt(sunrise) != e.date)) {
+        throw const FormatException('Invalid sunrise time.');
       }
     }
     final counts = <String, int>{};

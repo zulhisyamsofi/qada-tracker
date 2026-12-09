@@ -55,7 +55,8 @@ class PrayerCalendarWorker(context: Context, params: WorkerParameters) : Worker(
                         val local = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kuala_Lumpur")).apply { timeInMillis = at }
                         require(local.get(Calendar.YEAR) == year && local.get(Calendar.MONTH)+1 == number && local.get(Calendar.DAY_OF_MONTH) == day)
                         val time = String.format(Locale.US, "%02d:%02d", local.get(Calendar.HOUR_OF_DAY), local.get(Calendar.MINUTE))
-                        slots.add(PrayerSlot(name, at, date, time))
+                        val sunrise = if (name == "subuh") PrayerTimePolicy.epochMillis(row.getLong("syuruk")) else null
+                        slots.add(PrayerSlot(name, at, date, time, sunrise))
                     }
                 }
             }

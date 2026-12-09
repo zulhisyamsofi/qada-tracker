@@ -100,6 +100,59 @@ void main() {
     );
   }
 
+  testWidgets('Subuh can be marked Missed at Syuruk before Zohor', (t) async {
+    phone(t);
+    final day = DateTime(2026, 11, 13);
+    final db = JournalDatabase(NativeDatabase.memory());
+    final sunrise = DateTime.fromMillisecondsSinceEpoch(
+      1794524220000,
+      isUtc: true,
+    );
+    await db.save(Journal(startDate: day));
+    await seedPrayerCalendar(db, day);
+    final calendar = (await db.loadCalendar())!;
+    var now = calendar.localNow(
+      sunrise.subtract(const Duration(milliseconds: 1)),
+    );
+    try {
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWith((ref) async => db),
+            clockProvider.overrideWithValue(() => now),
+            fakePrayerTimes,
+          ],
+          child: const QadaApp(),
+        ),
+      );
+      await t.pumpAndSettle();
+      final missed = missedButton(Prayer.subuh, day);
+      await tap(t, missed);
+      expect(
+        find.textContaining('Sunrise (Syuruk) is at 6:57 AM'),
+        findsOneWidget,
+      );
+      expect(
+        (await db.load(now)).status(day, Prayer.subuh),
+        PrayerStatus.unrecorded,
+      );
+      expect((await db.load(now)).balance(Prayer.subuh), 0);
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+
+      now = calendar.localNow(sunrise);
+      await tap(t, missed);
+      expect(
+        (await db.load(now)).status(day, Prayer.subuh),
+        PrayerStatus.missed,
+      );
+      expect((await db.load(now)).balance(Prayer.subuh), 1);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+      await db.close();
+    }
+  });
+
   testWidgets(
     'History keeps Isyak Missed tappable after midnight until Subuh',
     (t) async {

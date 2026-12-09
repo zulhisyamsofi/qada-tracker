@@ -1,7 +1,7 @@
 package com.personal.qada_tracker
 
 
-internal data class PrayerSlot(val prayer: String, val at: Long, val date: String, val time: String)
+internal data class PrayerSlot(val prayer: String, val at: Long, val date: String, val time: String, val sunriseAt: Long? = null)
 internal object PrayerTimePolicy {
     val names = listOf("subuh", "zohor", "asar", "maghrib", "isyak")
     val labels = listOf("Subuh", "Zohor", "Asar", "Maghrib", "Isyak")

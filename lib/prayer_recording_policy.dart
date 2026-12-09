@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import 'model.dart';
 import 'prayer_time_format.dart';
 import 'prayer_times_models.dart';
@@ -84,7 +86,16 @@ abstract final class PrayerRecordingPolicy {
         ? Prayer.subuh
         : Prayer.values[prayer.index + 1];
     final place = journal.prayerTimes.place;
-    final cutoff = timeFor(calendar, place.key, cutoffDay, nextPrayer);
+    final next = timeFor(calendar, place.key, cutoffDay, nextPrayer);
+    final isSubuh = prayer == Prayer.subuh;
+    final sunrise = isSubuh
+        ? timeFor(calendar, place.key, day, prayer)?.sunriseAt
+        : null;
+    // An older timetable can still confirm that Subuh has ended once Zohor begins.
+    if (isSubuh && sunrise == null && next != null && !now.isBefore(next.at)) {
+      return;
+    }
+    final cutoff = isSubuh ? sunrise : next?.at;
     if (cutoff == null) {
       // The Malaysian timetable is only cached for a limited range. A past
       // cutoff date that has ended in Malaysia (UTC+8) is safe to backfill.
@@ -99,10 +110,18 @@ abstract final class PrayerRecordingPolicy {
         'Refresh before marking ${prayer.label} missed.',
       );
     }
-    if (now.isBefore(cutoff.at)) {
+    if (now.isBefore(cutoff)) {
+      if (isSubuh) {
+        final time = formatPrayerTime(
+          DateFormat('HH:mm', 'en').format(calendar!.localNow(cutoff)),
+        );
+        throw StateError(
+          'The Subuh prayer window is still open. Sunrise (Syuruk) is at $time (${calendar.timezone}).',
+        );
+      }
       throw StateError(
         'The ${prayer.label} prayer window is still open. '
-        '${nextPrayer.label} starts at ${formatPrayerTime(cutoff.time)} (${calendar!.timezone}).',
+        '${nextPrayer.label} starts at ${formatPrayerTime(next!.time)} (${calendar!.timezone}).',
       );
     }
   }

@@ -27,6 +27,10 @@ void main() {
       expect(result.today(now).map((e) => e.prayer), prayerApiNames.keys);
       expect(result.entries.first.time, '05:48');
       expect(result.entries.first.at, DateTime.utc(2026, 10, 31, 21, 48));
+      expect(
+        result.entries.first.sunriseAt,
+        DateTime.utc(2026, 10, 31, 22, 56),
+      );
       expect(result.dateAt(DateTime.utc(2026, 11, 12, 18)), '2026-11-13');
       expect(result.zone, 'WLY01');
       expect(
@@ -88,6 +92,8 @@ void main() {
     bad((j) => j['prayers'][0]['day'] = 32);
     bad((j) => (j['prayers'] as List).add(j['prayers'][0]));
     bad((j) => j['prayers'][0].remove('isha'));
+    bad((j) => j['prayers'][0].remove('syuruk'));
+    bad((j) => j['prayers'][0]['syuruk'] = j['prayers'][0]['fajr']);
   });
   test('all downloaded times match the official e-Solat sample', () {
     final official =

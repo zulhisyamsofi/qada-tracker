@@ -74,12 +74,8 @@ class PrayerTimesApi {
         final key =
             '${year.toString().padLeft(4, '0')}-${number.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
         for (final prayer in prayerApiNames.entries) {
-          final seconds = row[prayer.value];
-          if (seconds is! int || seconds <= 0 || seconds >= 10000000000) {
-            throw const FormatException('Invalid prayer timestamp.');
-          }
           final at = DateTime.fromMillisecondsSinceEpoch(
-            seconds * 1000,
+            _epochMilliseconds(row[prayer.value]),
             isUtc: true,
           );
           final local = at.add(const Duration(hours: 8));
@@ -90,6 +86,8 @@ class PrayerTimesApi {
             'prayer': prayer.key,
             'at': at.millisecondsSinceEpoch,
             'date': key,
+            if (prayer.key == 'subuh')
+              'sunriseAt': _epochMilliseconds(row['syuruk']),
             'time':
                 '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}',
           });
@@ -110,6 +108,13 @@ class PrayerTimesApi {
       );
     }
     return calendar;
+  }
+
+  static int _epochMilliseconds(Object? seconds) {
+    if (seconds is! int || seconds <= 0 || seconds >= 10000000000) {
+      throw const FormatException('Invalid prayer timestamp.');
+    }
+    return seconds * 1000;
   }
 }
 
