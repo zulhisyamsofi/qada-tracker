@@ -8,6 +8,8 @@ To move your journal, choose **Settings → Export backup** on Android and trans
 
 The journal lives in browser storage on this device. The host serves the app files and does not store your journal. Keep periodic JSON backups, especially before clearing site data, removing the Home Screen app, or changing devices. Use one open copy of the app at a time. Opening the app requires a connection. Cached prayer times can still be used if the prayer-time service is temporarily unavailable after the app loads.
 
+The web app links to its [privacy notice](https://zulhisyamsofi.github.io/qada-tracker/privacy.html) under **Settings → Tools & help → Privacy & data**.
+
 ## Build
 
 ```bash

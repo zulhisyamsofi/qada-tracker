@@ -2,7 +2,7 @@ import 'localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart'
-    show LicenseRegistry, LicenseEntryWithLineBreaks;
+    show LicenseRegistry, LicenseEntryWithLineBreaks, kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +23,7 @@ import 'prayer_time_format.dart';
 import 'walkthrough.dart';
 import 'ui/history_calendar.dart';
 import 'ui/settings_group.dart';
+import 'web_privacy_stub.dart' if (dart.library.js_interop) 'web_privacy.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1656,6 +1657,14 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             description: 'A guided tour of the screens and controls.',
             onTap: startWalkthrough,
           ),
+          if (kIsWeb)
+            SettingsItem(
+              title: 'Privacy & data',
+              icon: Icons.privacy_tip_outlined,
+              description:
+                  'Learn where records are stored and how to remove them.',
+              onTap: () => openWebPrivacy(j.language == AppLanguage.ms),
+            ),
           const SettingsItem(
             title: 'Personal edition',
             icon: Icons.info_outline_rounded,

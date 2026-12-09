@@ -48,6 +48,9 @@ const malay = <String, String>{
   "Prayer & tracking": "Solat & rekod",
   "Backups": "Sandaran",
   "Tools & help": "Alat & bantuan",
+  "Privacy & data": "Privasi & data",
+  "Learn where records are stored and how to remove them.":
+      "Ketahui tempat rekod disimpan dan cara memadamkannya.",
   "Personal edition": "Edisi peribadi",
   "Prayer times from WaktuSolat / JAKIM. Cloud sync is not enabled.":
       "Waktu solat daripada WaktuSolat / JAKIM. Penyegerakan awan tidak diaktifkan.",

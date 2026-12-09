@@ -1,0 +1,1 @@
+void openWebPrivacy(bool malay) {}
