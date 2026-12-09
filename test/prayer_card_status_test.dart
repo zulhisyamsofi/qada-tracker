@@ -26,7 +26,9 @@ void main() {
             .setStatuses(now, {
               Prayer.subuh: PrayerStatus.performed,
               Prayer.zohor: PrayerStatus.missed,
+              Prayer.maghrib: PrayerStatus.missed,
             }, now)
+            .completeMiss(now, Prayer.maghrib, now, 'qada-maghrib')
             .setStatuses(yesterday, {
               Prayer.subuh: PrayerStatus.performed,
               Prayer.zohor: PrayerStatus.missed,
@@ -36,6 +38,39 @@ void main() {
             find.byKey(ValueKey('prayer-card-${dateKey(day)}-${p.name}'));
         GlassCard appearance(DateTime day, Prayer p) =>
             tester.widget<GlassCard>(card(day, p));
+        void expectAccent(Prayer prayer, String label, Finder button) {
+          final cardFinder = card(now, prayer);
+          final panel = appearance(now, prayer);
+          final accent = panel.leadingBorderColor;
+          expect(panel.solid, isTrue);
+          expect(accent, isNotNull);
+          expect(
+            tester
+                .widget<Icon>(
+                  find.descendant(of: cardFinder, matching: find.byType(Icon)),
+                )
+                .color,
+            accent,
+          );
+          expect(
+            tester
+                .widget<Text>(
+                  find.descendant(of: cardFinder, matching: find.text(label)),
+                )
+                .style!
+                .color,
+            accent,
+          );
+          expect(
+            tester
+                .widget<OutlinedButton>(button)
+                .style!
+                .backgroundColor!
+                .resolve({}),
+            accent,
+          );
+        }
+
         try {
           await tester.pumpWidget(
             ProviderScope(
@@ -51,8 +86,23 @@ void main() {
           await tester.ensureVisible(card(now, Prayer.subuh));
           await tester.pumpAndSettle();
           final done = appearance(now, Prayer.subuh);
-          expect(done.borderColor, isNotNull);
-          expect(done.borderColor!.g, greaterThan(done.borderColor!.r));
+          final dark = mode == AppTheme.dark;
+          expect(done.color, Color(dark ? 0xff153d2e : 0xffddf7e8));
+          expect(
+            done.leadingBorderColor,
+            Color(dark ? 0xff88e5b0 : 0xff11633d),
+          );
+          expectAccent(Prayer.subuh, 'Performed', doneButton(Prayer.subuh));
+          expectAccent(
+            Prayer.maghrib,
+            'Qada completed',
+            doneButton(Prayer.maghrib),
+          );
+          expectAccent(
+            Prayer.zohor,
+            'Missed · added to qada',
+            missedButton(Prayer.zohor),
+          );
           final title = tester.widget<Text>(
             find
                 .descendant(
@@ -61,12 +111,13 @@ void main() {
                 )
                 .first,
           );
-          expect(title.style!.color!.a, lessThan(1));
+          expect(title.style!.color!.a, 1);
           expect(
-            appearance(now, Prayer.zohor).borderColor!.r,
-            greaterThan(appearance(now, Prayer.zohor).borderColor!.g),
+            appearance(now, Prayer.zohor).color,
+            Color(dark ? 0xff402629 : 0xfffdeae8),
           );
-          expect(appearance(now, Prayer.asar).borderColor, isNull);
+          final neutral = appearance(now, Prayer.asar).leadingBorderColor;
+          expect(neutral, isNot(done.leadingBorderColor));
           await capture(tester, 'prayer-status-today-${mode.name}');
           final checkbox = find.descendant(
             of: card(now, Prayer.subuh),
@@ -74,14 +125,17 @@ void main() {
           );
           await tester.tap(checkbox);
           await tester.pumpAndSettle();
-          expect(appearance(now, Prayer.subuh).borderColor, isNull);
+          expect(appearance(now, Prayer.subuh).leadingBorderColor, neutral);
           expect(
             (await db.load(now)).status(now, Prayer.subuh),
             PrayerStatus.unrecorded,
           );
           await tester.tap(checkbox);
           await tester.pumpAndSettle();
-          expect(appearance(now, Prayer.subuh).borderColor, done.borderColor);
+          expect(
+            appearance(now, Prayer.subuh).leadingBorderColor,
+            done.leadingBorderColor,
+          );
           await tester.tap(find.text('History').last);
           await tester.pumpAndSettle();
           final date = find.byKey(const ValueKey('history-date-2026-11-13'));
@@ -102,11 +156,11 @@ void main() {
           await tester.ensureVisible(card(yesterday, Prayer.subuh));
           await tester.pumpAndSettle();
           expect(
-            appearance(yesterday, Prayer.subuh).borderColor,
-            done.borderColor,
+            appearance(yesterday, Prayer.subuh).leadingBorderColor,
+            done.leadingBorderColor,
           );
-          final red = appearance(yesterday, Prayer.zohor).borderColor;
-          final amber = appearance(yesterday, Prayer.asar).borderColor;
+          final red = appearance(yesterday, Prayer.zohor).leadingBorderColor;
+          final amber = appearance(yesterday, Prayer.asar).leadingBorderColor;
           expect(amber, isNot(red));
           expect(
             find.descendant(
@@ -121,19 +175,19 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(missedButton(Prayer.asar));
           await tester.pumpAndSettle();
-          expect(appearance(yesterday, Prayer.asar).borderColor, red);
+          expect(appearance(yesterday, Prayer.asar).leadingBorderColor, red);
           final missed = find.descendant(
             of: card(yesterday, Prayer.asar),
             matching: find.text('Missed · added to qada'),
           );
           expect(
             tester.widget<Text>(missed).style!.fontWeight,
-            FontWeight.w700,
+            FontWeight.w800,
           );
           expect((await db.load(now)).outstanding, 3);
           await tester.tap(missedButton(Prayer.asar));
           await tester.pumpAndSettle();
-          expect(appearance(yesterday, Prayer.asar).borderColor, amber);
+          expect(appearance(yesterday, Prayer.asar).leadingBorderColor, amber);
           expect((await db.load(now)).outstanding, 2);
           expect(tester.takeException(), isNull);
         } finally {
