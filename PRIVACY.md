@@ -1,6 +1,6 @@
 # Privacy and data handling
 
-Qada Tracker is a personal Android project. It has no account, developer-operated backend, analytics, advertising, or automatic cloud sync.
+Qada Tracker is a personal project for Android and the browser. It has no account, developer-operated backend, app analytics, advertising, or automatic cloud sync.
 
 ## On-device data
 
@@ -21,6 +21,14 @@ Manual backups are unencrypted JSON containing records and settings, including e
 Uninstalling normally removes app-private data. Exported backups remain wherever the user saved them and must be deleted separately. No developer server holds a copy to delete or recover.
 
 Repository tests and current portfolio screenshots use synthetic journal records and sample prayer timetables. Never attach real journals, backup JSON, sensitive screenshots, or device logs to public issues.
+
+## Live browser app
+
+The [GitHub Pages app](https://zulhisyamsofi.github.io/qada-tracker/) keeps the journal, settings, cached timetables, and any exemption or pause dates in browser storage on the device. The app does not encrypt that storage itself. GitHub serves the site and can receive page and asset requests, IP addresses, and other connection information under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Journal and backup contents are handled on the device.
+
+The live web app uses the prayer-time requests described above while it is open. The location action is optional. Choose a place from the list to look up its public coordinates without granting device location access. To stop using a saved device location, select a place from the list and revoke the site's location permission in your browser if you granted it.
+
+Use **Settings → Export backup** to download a JSON backup. Clear the site's website data in the browser or installed web app to remove its local journal. If you use both Safari and the Home Screen app, check both for a local copy. This can also remove saved settings and prayer times. Exported files remain wherever you saved them and can be removed separately. The developer cannot retrieve a journal from a server after it is cleared.
 
 ## Portfolio browser demo
 
