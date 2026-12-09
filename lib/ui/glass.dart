@@ -97,6 +97,8 @@ class GlassCard extends StatelessWidget {
     this.color,
     this.borderColor,
     this.borderWidth,
+    this.leadingBorderColor,
+    this.solid = false,
     this.frosted = false,
     this.radius = 24,
     super.key,
@@ -106,6 +108,8 @@ class GlassCard extends StatelessWidget {
   final Color? color;
   final Color? borderColor;
   final double? borderWidth;
+  final Color? leadingBorderColor;
+  final bool solid;
   final bool frosted;
   final double radius;
   @override
@@ -116,29 +120,32 @@ class GlassCard extends StatelessWidget {
     final tint = color ?? theme.colorScheme.surface;
     final decoration = BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: contrast
-            ? [theme.colorScheme.surface, theme.colorScheme.surface]
-            : dark
-            ? [
-                Color.lerp(
-                  tint,
-                  const Color(0xff437f6a),
-                  .25,
-                )!.withValues(alpha: .72),
-                tint.withValues(alpha: .52),
-              ]
-            : [
-                Color.lerp(
-                  tint,
-                  Colors.white,
-                  color == null ? .65 : .18,
-                )!.withValues(alpha: .86),
-                tint.withValues(alpha: .58),
-              ],
-      ),
+      color: solid ? tint : null,
+      gradient: solid
+          ? null
+          : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: contrast
+                  ? [theme.colorScheme.surface, theme.colorScheme.surface]
+                  : dark
+                  ? [
+                      Color.lerp(
+                        tint,
+                        const Color(0xff437f6a),
+                        .25,
+                      )!.withValues(alpha: .72),
+                      tint.withValues(alpha: .52),
+                    ]
+                  : [
+                      Color.lerp(
+                        tint,
+                        Colors.white,
+                        color == null ? .65 : .18,
+                      )!.withValues(alpha: .86),
+                      tint.withValues(alpha: .58),
+                    ],
+            ),
       border: Border.all(
         color:
             borderColor ??
@@ -150,9 +157,28 @@ class GlassCard extends StatelessWidget {
         width: borderWidth ?? (contrast ? 1.8 : 1.2),
       ),
     );
+    final leadingBorder = leadingBorderColor;
     Widget panel = DecoratedBox(
       decoration: decoration,
-      child: Material(type: MaterialType.transparency, child: child),
+      child: Material(
+        type: MaterialType.transparency,
+        child: leadingBorder == null
+            ? child
+            : Stack(
+                children: [
+                  child,
+                  PositionedDirectional(
+                    start: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 4,
+                    child: IgnorePointer(
+                      child: ColoredBox(color: leadingBorder),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
     if (frosted && !contrast) {
       panel = BackdropFilter(

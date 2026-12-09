@@ -6,6 +6,12 @@ Each version tag identifies one feature edition.
 
 Adds a static Flutter web demonstration sharing the Android screens and domain logic. It uses separate IndexedDB-backed SQLite storage, synthetic records, fixed sample times, a visible demo banner, and Reset demo. Android notifications/widgets remain unavailable on the browser. Native database initialization and platform detection are conditionally imported so Android keeps its existing storage and service behavior. Uses JavaScript-safe replacement ID bounds and retires stale Undo messages when resetting the demo. Includes build/hosting instructions and a zipped static site; no live deployment is claimed.
 
+## v1.37.0 — Clearer prayer cards and Subuh cutoff
+
+Today and History use higher-contrast prayer cards in light and dark mode. Each recorded state uses a matching icon, label, card edge, and selected button. Completed qada uses a double-ring check.
+
+Subuh can be marked Missed from the scheduled Syuruk (sunrise). An early tap shows the Syuruk time and leaves the prayer record and qada balance unchanged. Isyak remains valid until the following day’s Subuh.
+
 ## v1.36.0 — Missed prayer window cutoff
 
 Today and History keep Missed tappable and accept a new mark when the next scheduled prayer starts. Isyak uses Subuh on the following day, including when marking Isyak from History after midnight. An early tap shows the next prayer’s start time in English or Malay and leaves the prayer record and qada balance unchanged. Done and clearing an existing Missed mark work as before.

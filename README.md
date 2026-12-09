@@ -2,15 +2,13 @@
 
 A personal Android prayer journal built with **Flutter, Dart, Riverpod, SQLite/Drift, and Kotlin**. It tracks daily prayers, keeps editable history, and records dated qada (replacement-prayer) completions.
 
-The app is a personal project, with no Play Store release, accounts, backend, advertising, analytics, or cloud sync. Android is the primary native target. The web app can be used from Safari on iPhone.
-
-## Web app for iPhone
-
-The daily-use web app shares the Android journal and live Malaysian prayer times. It stores records in your browser and supports restoring an Android JSON backup. In Safari, use **Add to Home Screen** and **Open as Web App** to launch it from an icon. See [web app setup and storage](docs/WEB_APP.md).
+The app is a personal project, with no Play Store release, accounts, backend, advertising, analytics, or cloud sync.
 
 ## Interactive web demo
 
-A separate Flutter web entry point reuses the app with synthetic records, browser-local SQLite storage, sample prayer times, and a Reset demo button. It never connects to private Android data. Android notifications and the home-screen widget remain Android-only. See [web demo setup and hosting](docs/WEB_DEMO.md). No live deployment URL is available yet.
+Try Qada Tracker in your browser. The live app uses Malaysian prayer times and saves records on your device. On iPhone, open it in Safari and choose **Add to Home Screen**. [Open the live demo on GitHub Pages](https://zulhisyamsofi.github.io/qada-tracker/) · [Web app setup and backups](docs/WEB_APP.md)
+
+You can also build the portfolio demo locally with sample prayer times, synthetic records, and a **Reset demo** button. [Web demo build instructions](docs/WEB_DEMO.md)
 
 ## Preview
 

@@ -55,6 +55,13 @@ class DemoTimesApi extends PrayerTimesApi {
               'prayer': Prayer.values[i].name,
               'date': dateKey(DateTime.utc(2026, 11, day)),
               'time': times[i],
+              if (i == Prayer.subuh.index)
+                'sunriseAt': DateTime.utc(
+                  2026,
+                  11,
+                  day,
+                  -1,
+                ).millisecondsSinceEpoch,
               'at': DateTime.utc(
                 2026,
                 11,

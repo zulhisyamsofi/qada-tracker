@@ -648,7 +648,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     );
     final early = time != null && ref.read(clockProvider)().isBefore(time.at);
     final (icon, label) = replaced
-        ? (Icons.task_alt, 'Qada completed')
+        ? (Icons.check_circle_outline, 'Qada completed')
         : switch (status) {
             PrayerStatus.performed => (Icons.check_circle_outline, 'Performed'),
             PrayerStatus.missed => (
@@ -670,100 +670,120 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final performed = status == PrayerStatus.performed || replaced;
     final missed = status == PrayerStatus.missed && !replaced;
     final needsReview = !isToday && status == PrayerStatus.unrecorded;
-    final green = dark ? const Color(0xff80d6ae) : const Color(0xff2b8058);
-    final red = dark ? const Color(0xffffb4ab) : const Color(0xffb3261e);
+    final green = dark ? const Color(0xff88e5b0) : const Color(0xff11633d);
+    final red = dark ? const Color(0xffffc0b9) : const Color(0xff9a2f35);
     final amber = dark ? const Color(0xfff2c679) : const Color(0xff875510);
+    final neutral = dark ? const Color(0xffb9c7bf) : const Color(0xff4f6259);
+    final outline = dark ? const Color(0xff3b4a43) : const Color(0xffd9e3dd);
+    final buttonOutline = dark
+        ? const Color(0xff7f9489)
+        : const Color(0xff8c9f95);
+    final buttonText = dark ? const Color(0xffd6e5dd) : const Color(0xff32483e);
     final statusColor = missed
         ? red
         : needsReview
         ? amber
         : performed
         ? green
-        : theme.colorScheme.onSurfaceVariant;
-    final titleColor = performed && !highContrast
-        ? theme.colorScheme.onSurface.withValues(alpha: .72)
-        : missed
-        ? red
-        : theme.colorScheme.onSurface;
+        : neutral;
+    final titleColor = dark ? const Color(0xfff2f8f5) : const Color(0xff193329);
     final highlighted = focusedPrayer == (day: dateKey(date), prayer: p);
+    final marker = Icon(
+      needsReview ? Icons.pending_actions_rounded : icon,
+      size: replaced || status == PrayerStatus.unrecorded ? 23 : 27,
+      color: statusColor,
+    );
     return KeyedSubtree(
       key: prayerKeys[p.index],
       child: GlassCard(
         key: ValueKey('prayer-card-${dateKey(date)}-${p.name}'),
         margin: const EdgeInsets.only(bottom: 10),
-        borderColor: performed
-            ? green
-            : missed
-            ? red
-            : needsReview
-            ? amber
-            : null,
-        borderWidth: highlighted
-            ? 3
-            : missed
-            ? 2.2
-            : performed || needsReview
-            ? 1.8
-            : null,
+        radius: 15,
+        solid: true,
+        borderColor: highlighted
+            ? statusColor
+            : highContrast
+            ? neutral
+            : outline,
+        borderWidth: highlighted ? 3 : 1,
+        leadingBorderColor: performed || missed || needsReview
+            ? statusColor
+            : outline,
         color: performed
-            ? (dark ? const Color(0xff123c2d) : const Color(0xffe3f5e9))
+            ? (dark ? const Color(0xff153d2e) : const Color(0xffddf7e8))
             : missed
-            ? (dark ? const Color(0xff4b2625) : const Color(0xffffe9e6))
+            ? (dark ? const Color(0xff402629) : const Color(0xfffdeae8))
             : needsReview
             ? (dark ? const Color(0xff3b3020) : const Color(0xfffff2dc))
-            : null,
+            : (dark ? const Color(0xff202825) : const Color(0xfff9fbfa)),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(15, 12, 13, 12),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final details = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              final details = Row(
                 children: [
-                  Text(
-                    tr(
-                      context,
-                      '${p.label}${isToday ? ' (${time == null ? '--:--' : formatPrayerTime(time.time)})' : ''}',
-                    ),
-                    style: TextStyle(
-                      fontSize: 16,
-                      // Stable typography prevents the row shrinking after Done.
-                      fontWeight: FontWeight.w800,
-                      color: titleColor,
-                    ),
+                  SizedBox.square(
+                    dimension: 29,
+                    child: replaced
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: statusColor),
+                            ),
+                            child: marker,
+                          )
+                        : marker,
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        needsReview ? Icons.pending_actions_rounded : icon,
-                        size: 14,
-                        color: statusColor,
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            text: tr(context, p.label),
+                            children: [
+                              if (isToday)
+                                TextSpan(
+                                  text:
+                                      ' (${time == null ? '--:--' : formatPrayerTime(time.time)})',
+                                  style: TextStyle(
+                                    color: neutral,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: titleColor,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
                           tr(
                             context,
                             needsReview ? 'Unrecorded · needs review' : label,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: statusColor,
-                            fontWeight: missed || needsReview
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               );
               Widget button(bool done) {
                 final selected = done ? performed : missed;
                 final tint = done ? green : red;
+                final selectedText = dark
+                    ? (done ? const Color(0xff102b21) : const Color(0xff412025))
+                    : Colors.white;
                 return Semantics(
                   selected: selected,
                   liveRegion: highlighted,
@@ -778,13 +798,14 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                         ? null
                         : () => choosePrayerAction(date, p, done),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: tint,
-                      backgroundColor: selected
-                          ? tint.withValues(alpha: dark ? .20 : .14)
-                          : tint.withValues(alpha: .04),
+                      foregroundColor: selected ? selectedText : buttonText,
+                      backgroundColor: selected ? tint : Colors.transparent,
                       side: BorderSide(
-                        color: tint.withValues(alpha: selected ? 1 : .65),
-                        width: selected ? 1.8 : 1,
+                        color: selected
+                            ? tint
+                            : highContrast
+                            ? buttonText
+                            : buttonOutline,
                       ),
                       minimumSize: const Size(60, 48),
                       padding: const EdgeInsets.symmetric(
@@ -796,7 +817,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                         fontWeight: FontWeight.w800,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(11),
                       ),
                     ),
                     child: Text(tr(context, done ? 'Done' : 'Missed')),
