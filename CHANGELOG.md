@@ -2,7 +2,7 @@
 
 Each version tag identifies one feature edition.
 
-## Unreleased — Mint grid redesign and themes
+## v1.38.0 — Mint grid redesign and themes
 
 A new design, Mint grid, is the default on new and existing installations. **Settings → Preferences → Theme** switches between Mint grid, Grid, Ring, and Original, which keeps the previous look. The choice is saved with the journal and included in backups. Older backups still restore, and use Mint grid.
 
