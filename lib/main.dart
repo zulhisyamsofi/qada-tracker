@@ -1,9 +1,6 @@
 import 'localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:async';
-import 'package:flutter/foundation.dart'
-    show LicenseRegistry, LicenseEntryWithLineBreaks;
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -22,15 +19,13 @@ import 'prayer_recording_policy.dart';
 import 'prayer_time_format.dart';
 import 'walkthrough.dart';
 import 'ui/history_calendar.dart';
+import 'ui/mint_views.dart';
+import 'ui/prayer_ring.dart';
 import 'ui/settings_group.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks([
-      'Nunito',
-    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
-  });
+  addFontLicenses();
   runApp(const ProviderScope(child: QadaApp()));
 }
 
@@ -40,6 +35,7 @@ class QadaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final journal = ref.watch(journalProvider).asData?.value;
+    final style = journal?.style ?? AppStyle.mintGrid;
 
     return MaterialApp(
       title: 'Qada Tracker',
@@ -47,12 +43,17 @@ class QadaApp extends ConsumerWidget {
       supportedLocales: const [Locale('en'), Locale('ms')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      theme: QadaTheme.build(Brightness.light),
-      darkTheme: QadaTheme.build(Brightness.dark),
-      highContrastTheme: QadaTheme.build(Brightness.light, highContrast: true),
+      theme: QadaTheme.build(Brightness.light, style: style),
+      darkTheme: QadaTheme.build(Brightness.dark, style: style),
+      highContrastTheme: QadaTheme.build(
+        Brightness.light,
+        highContrast: true,
+        style: style,
+      ),
       highContrastDarkTheme: QadaTheme.build(
         Brightness.dark,
         highContrast: true,
+        style: style,
       ),
       themeAnimationDuration: const Duration(milliseconds: 220),
       builder: (context, child) =>
@@ -284,59 +285,63 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         WidgetsBinding.instance.addPostFrameCallback((_) => startWalkthrough());
       }
     }
+    final mint = MintPalette.of(context);
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: MediaQuery.textScalerOf(context).scale(44) + 20 < 72
-            ? 72
-            : MediaQuery.textScalerOf(context).scale(44) + 20,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              tr(context, titles[tab]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.4,
+      appBar: mint != null
+          ? mintAppBar(mint, data.asData?.value)
+          : AppBar(
+              toolbarHeight:
+                  MediaQuery.textScalerOf(context).scale(44) + 20 < 72
+                  ? 72
+                  : MediaQuery.textScalerOf(context).scale(44) + 20,
+              title: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(context, titles[tab]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.4,
+                    ),
+                  ),
+                  if (tab == 0)
+                    Text(
+                      tr(
+                        context,
+                        DateFormat(
+                          'EEE, d MMM yyyy',
+                          Localizations.localeOf(context).languageCode,
+                        ).format(today),
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
               ),
-            ),
-            if (tab == 0)
-              Text(
-                tr(
-                  context,
-                  DateFormat(
-                    'EEE, d MMM yyyy',
-                    Localizations.localeOf(context).languageCode,
-                  ).format(today),
+              actions: [
+                IconButton(
+                  tooltip: tr(
+                    context,
+                    Theme.of(context).brightness == Brightness.dark
+                        ? 'Switch to light mode'
+                        : 'Switch to dark mode',
+                  ),
+                  onPressed: data.hasValue ? toggleTheme : null,
+                  icon: Icon(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Icons.light_mode_rounded
+                        : Icons.dark_mode_outlined,
+                  ),
                 ),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: tr(
-              context,
-              Theme.of(context).brightness == Brightness.dark
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode',
+                const SizedBox(width: 14),
+              ],
             ),
-            onPressed: data.hasValue ? toggleTheme : null,
-            icon: Icon(
-              Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_rounded
-                  : Icons.dark_mode_outlined,
-            ),
-          ),
-          const SizedBox(width: 14),
-        ],
-      ),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
@@ -377,27 +382,208 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        child: GlassCard(
-          frosted: true,
-          radius: 36,
-          margin: EdgeInsets.zero,
-          child: GlassNavigationBar(
-            selectedIndex: tab,
-            destinationKeys: navigationKeys,
-            pendingPrayerCount: pendingCounts.values.fold(
-              0,
-              (sum, count) => sum + count,
+      bottomNavigationBar: mint != null
+          ? SafeArea(
+              top: false,
+              child: MintNavigationBar(
+                selectedIndex: tab,
+                destinationKeys: navigationKeys,
+                pendingPrayerCount: pendingCounts.values.fold(
+                  0,
+                  (sum, count) => sum + count,
+                ),
+                onSelected: (index) => setState(() {
+                  tab = index;
+                  focusedPrayer = null;
+                }),
+              ),
+            )
+          : SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: GlassCard(
+                frosted: true,
+                radius: 36,
+                margin: EdgeInsets.zero,
+                child: GlassNavigationBar(
+                  selectedIndex: tab,
+                  destinationKeys: navigationKeys,
+                  pendingPrayerCount: pendingCounts.values.fold(
+                    0,
+                    (sum, count) => sum + count,
+                  ),
+                  onDestinationSelected: (index) => setState(() {
+                    tab = index;
+                    focusedPrayer = null;
+                  }),
+                ),
+              ),
             ),
-            onDestinationSelected: (index) => setState(() {
-              tab = index;
-              focusedPrayer = null;
-            }),
-          ),
+    );
+  }
+
+  PreferredSizeWidget mintAppBar(MintPalette mint, Journal? j) {
+    final locale = Localizations.localeOf(context).languageCode;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
+    final muted = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w400,
+      color: mint.muted,
+      letterSpacing: 0,
+    );
+    // Mint grid leads with the weekday; the other themes name the tab.
+    final weekday = tab == 0 && mint.cards;
+    final aside = switch (tab) {
+      0 when !mint.cards => DateFormat('EEE, d MMM', locale).format(today),
+      1 when j != null => tr(
+        context,
+        'Since ${DateFormat('d MMM y', locale).format(j.startDate)}',
+      ),
+      _ => null,
+    };
+    final required = j?.requiredPrayers(today) ?? const <Prayer>[];
+    final done = required
+        .where(
+          (p) =>
+              j!.status(today, p) == PrayerStatus.performed ||
+              j.replacementFor(today, p) != null,
+        )
+        .length;
+    return AppBar(
+      toolbarHeight: scaler.scale(mint.cards ? 56 : 40) + 28,
+      titleSpacing: 20,
+      title: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: scaler),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      weekday
+                          ? DateFormat('EEEE', locale).format(today)
+                          : tr(context, titles[tab]),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: mint.cards ? 34 : 28,
+                        height: 1.1,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: mint.cards ? -1.3 : -.6,
+                        color: mint.ink,
+                      ),
+                    ),
+                  ),
+                  if (weekday)
+                    Text(
+                      DateFormat('d MMMM', locale).format(today),
+                      style: muted,
+                    ),
+                ],
+              ),
+            ),
+            if (weekday && required.isNotEmpty)
+              Semantics(
+                label: tr(
+                  context,
+                  '$done of ${required.length} required prayers performed',
+                ),
+                child: ExcludeSemantics(
+                  child: MiniRing(
+                    size: 60,
+                    colors: [
+                      for (final p in Prayer.values)
+                        prayerColor(
+                          mint,
+                          j!.status(today, p),
+                          j.replacementFor(today, p) != null,
+                        ),
+                    ],
+                    child: Text(
+                      '$done/${required.length}',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: mint.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (aside != null) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: FittedBox(
+                  alignment: AlignmentDirectional.centerEnd,
+                  fit: BoxFit.scaleDown,
+                  child: Text(aside, maxLines: 1, style: muted),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
+    );
+  }
+
+  PrayerItem prayerItem(Journal j, DateTime day, Prayer p) {
+    final isToday = dateKey(day) == dateKey(today);
+    final time = isToday
+        ? PrayerRecordingPolicy.timeFor(
+            ref.watch(prayerTimesProvider).asData?.value.calendar,
+            j.prayerTimes.place.key,
+            day,
+            p,
+          )
+        : null;
+    final busy = updatingPrayers.contains('${dateKey(day)}/${p.name}');
+    return PrayerItem(
+      prayer: p,
+      day: day,
+      status: j.status(day, p),
+      replaced: j.replacementFor(day, p) != null,
+      time: time == null ? null : formatPrayerTime(time.time),
+      early: time != null && ref.read(clockProvider)().isBefore(time.at),
+      onDone: busy ? null : () => choosePrayerAction(day, p, true),
+      onMissed: busy ? null : () => choosePrayerAction(day, p, false),
+    );
+  }
+
+  Widget mintQada(Journal j) {
+    final dates = {for (final p in Prayer.values) p: <DateTime>[]};
+    for (final row in j.records.entries) {
+      final day = parseDay(row.key);
+      if (day.isAfter(today)) continue;
+      for (final p in Prayer.values) {
+        if (row.value[p] == PrayerStatus.missed &&
+            j.replacementFor(day, p) == null) {
+          dates[p]!.add(day);
+        }
+      }
+    }
+    for (final list in dates.values) {
+      list.sort((a, b) => b.compareTo(a));
+    }
+    return MintQada(
+      balances: {for (final p in Prayer.values) p: j.balance(p)},
+      missedDates: dates,
+      madeUp: {
+        for (final p in Prayer.values)
+          p: j.replacements
+              .where((e) => e.prayer == p)
+              .fold(0, (sum, e) => sum + e.quantity),
+      },
+      hasUnlinked: {
+        for (final e in j.replacements)
+          if (e.missedDate == null) e.prayer,
+      },
+      onMadeUp: (day, p) =>
+          updatingPrayers.contains('${dateKey(day)}/${p.name}')
+          ? null
+          : () => choosePrayerAction(day, p, true),
     );
   }
 
@@ -476,6 +662,52 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           Prayer.subuh,
         ) !=
         null;
+    final notices = [
+      if (exempt > 0)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Text(
+                tr(
+                  context,
+                  '$exempt ${exempt == 1 ? 'prayer' : 'prayers'} exempt today',
+                ),
+              ),
+              TextButton(
+                onPressed: trackingSettings,
+                child: Text(tr(context, 'Manage exemptions')),
+              ),
+            ],
+          ),
+        ),
+      if (!valid && required > 0)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            tr(
+              context,
+              data.isLoading
+                  ? 'Loading prayer times…'
+                  : 'Times unavailable · pull down to retry',
+            ),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+    ];
+    if (MintPalette.of(context) != null) {
+      return MintToday(
+        items: [for (final p in Prayer.values) prayerItem(j, today, p)],
+        outstanding: j.outstanding,
+        onOpenQada: () => setState(() => tab = 1),
+        onRefresh: () => ref.read(prayerTimesProvider.notifier).refresh(),
+        scroll: todayScroll,
+        targetKey: walkthroughTargets['prayer']!,
+        notices: notices,
+      );
+    }
     return RefreshIndicator(
       onRefresh: () => ref.read(prayerTimesProvider.notifier).refresh(),
       child: SingleChildScrollView(
@@ -568,39 +800,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ),
               ),
             ),
-            if (exempt > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      tr(
-                        context,
-                        '$exempt ${exempt == 1 ? 'prayer' : 'prayers'} exempt today',
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: trackingSettings,
-                      child: Text(tr(context, 'Manage exemptions')),
-                    ),
-                  ],
-                ),
-              ),
-            if (!valid && required > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  tr(
-                    context,
-                    data.isLoading
-                        ? 'Loading prayer times…'
-                        : 'Times unavailable · pull down to retry',
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+            ...notices,
             for (final p in Prayer.values) prayerCard(j, today, p),
           ],
         ),
@@ -912,21 +1112,62 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final selected = hasSelection ? selectedDay! : yesterday;
     final firstDay =
         !hasSelection && !j.days(today).any((day) => day.isBefore(today));
+    final mint = MintPalette.of(context);
+    final tracked = mint == null ? const <DateTime>{} : j.days(today).toSet();
     void openToday() => setState(() {
       tab = 0;
       selectedDay = null;
     });
+    final calendar = HistoryCalendar(
+      selectedDate: firstDay ? today : selected,
+      showSelection: !firstDay,
+      today: today,
+      pendingPrayerCounts: pendingCounts,
+      exemptDays: j.days(today).where(j.fullyExempt).toSet(),
+      completedDays: j
+          .days(today)
+          .where(
+            (day) => Prayer.values.every(
+              (p) =>
+                  j.status(day, p) == PrayerStatus.performed ||
+                  j.replacementFor(day, p) != null,
+            ),
+          )
+          .toSet(),
+      onDateChanged: (date) {
+        if (date.isBefore(today)) {
+          setState(() {
+            selectedDay = date;
+            focusedPrayer = null;
+          });
+        }
+      },
+      onTodaySelected: openToday,
+      dayColors: mint == null
+          ? null
+          : (day) => tracked.contains(day)
+                ? [
+                    for (final p in Prayer.values)
+                      prayerColor(
+                        mint,
+                        j.status(day, p),
+                        j.replacementFor(day, p) != null,
+                      ),
+                  ]
+                : null,
+    );
     return SingleChildScrollView(
       key: const ValueKey('history-page'),
       controller: historyScroll,
-      padding: const EdgeInsets.all(20),
+      padding: pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          heading(
-            'Your prayer journal',
-            'Tracking since ${DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(j.startDate)}',
-          ),
+          if (mint == null)
+            heading(
+              'Your prayer journal',
+              'Tracking since ${DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(j.startDate)}',
+            ),
           if (firstDay)
             GlassCard(
               key: const ValueKey('history-first-day'),
@@ -960,35 +1201,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ),
               ),
             ),
-          GlassCard(
-            key: historyCalendarKey,
-            child: HistoryCalendar(
-              selectedDate: firstDay ? today : selected,
-              showSelection: !firstDay,
-              today: today,
-              pendingPrayerCounts: pendingCounts,
-              exemptDays: j.days(today).where(j.fullyExempt).toSet(),
-              completedDays: j
-                  .days(today)
-                  .where(
-                    (day) => Prayer.values.every(
-                      (p) =>
-                          j.status(day, p) == PrayerStatus.performed ||
-                          j.replacementFor(day, p) != null,
-                    ),
-                  )
-                  .toSet(),
-              onDateChanged: (date) {
-                if (date.isBefore(today)) {
-                  setState(() {
-                    selectedDay = date;
-                    focusedPrayer = null;
-                  });
-                }
-              },
-              onTodaySelected: openToday,
-            ),
-          ),
+          if (mint != null)
+            KeyedSubtree(key: historyCalendarKey, child: calendar)
+          else
+            GlassCard(key: historyCalendarKey, child: calendar),
           if (!firstDay) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1015,18 +1231,39 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                   style: TextStyle(fontSize: 12),
                 ),
               ),
-            for (final p in Prayer.values) prayerCard(j, selected, p),
+            for (final p in Prayer.values)
+              mint == null
+                  ? prayerCard(j, selected, p)
+                  : MintDayRow(
+                      key: ValueKey(
+                        'prayer-card-${dateKey(selected)}-${p.name}',
+                      ),
+                      prayerItem(j, selected, p),
+                    ),
           ],
+          if (mint != null) progressContent(j),
         ],
       ),
     );
   }
 
+  EdgeInsets get pagePadding {
+    final mint = MintPalette.of(context);
+    return mint == null
+        ? const EdgeInsets.all(20)
+        : EdgeInsets.fromLTRB(
+            mint.cards ? 14 : 20,
+            0,
+            mint.cards ? 14 : 20,
+            20,
+          );
+  }
+
   Widget qadaPage(Journal j) => ListView(
     key: const ValueKey('qada-page'),
-    padding: const EdgeInsets.all(20),
+    padding: pagePadding,
     children: [
-      qadaSummary(j),
+      MintPalette.of(context) == null ? qadaSummary(j) : mintQada(j),
       if (j.starting.values.any((n) => n > 0) ||
           j.replacements.any((e) => e.missedDate == null))
         GlassCard(
@@ -1053,8 +1290,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         ),
       const SizedBox(height: 12),
       replacementHistory(j),
-      const SizedBox(height: 24),
-      progressContent(j),
+      if (MintPalette.of(context) == null) ...[
+        const SizedBox(height: 24),
+        progressContent(j),
+      ],
     ],
   );
 
@@ -1430,6 +1669,19 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 !dayOnly(e.completedAt.toLocal()).isAfter(today),
           )
           .fold(0, (sum, e) => sum + e.quantity);
+      if (MintPalette.of(context) != null) {
+        return MintProgress(
+          title: title,
+          performed: performed,
+          required: days.fold<int>(
+            0,
+            (n, day) => n + j.requiredPrayers(day).length,
+          ),
+          madeUp: replacements,
+          unrecorded: unresolved,
+          fullDays: full,
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1456,10 +1708,11 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(
-          'Progress',
-          'Reflect on your records, without scores or penalties.',
-        ),
+        if (MintPalette.of(context) == null)
+          heading(
+            'Progress',
+            'Reflect on your records, without scores or penalties.',
+          ),
         section('This week · Monday onwards', week),
         const SizedBox(height: 16),
         section(
@@ -1500,7 +1753,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
 
   Widget settingsPage(Journal j) => ListView(
     key: const ValueKey('settings-page'),
-    padding: const EdgeInsets.all(20),
+    padding: pagePadding,
     children: [
       SettingsGroup(
         title: 'Preferences',
@@ -1585,6 +1838,15 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                   }
                 },
               ),
+            ),
+          ),
+          SettingsItem(
+            title: 'Theme',
+            icon: Icons.palette_outlined,
+            control: StylePicker(
+              value: j.style,
+              onChanged: (style) =>
+                  act(() => controller.change((j) => j.copy(style: style))),
             ),
           ),
           SwitchListTile(

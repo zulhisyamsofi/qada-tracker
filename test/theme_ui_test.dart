@@ -89,6 +89,7 @@ void main() {
       await tester.ensureVisible(
         find.widgetWithText(SwitchListTile, 'Dark mode'),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(SwitchListTile, 'Dark mode'));
       await tester.pumpAndSettle();
       expect((await db.load(now)).theme, AppTheme.light);

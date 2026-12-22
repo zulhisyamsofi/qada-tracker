@@ -131,7 +131,16 @@ void main() {
               t.element(find.byKey(const ValueKey('app-language'))),
             ).colorScheme.surfaceContainerHigh,
           );
-          expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+          // The open menu marks the language; the theme picker marks its own.
+          expect(
+            find.descendant(
+              of: find.byWidgetPredicate(
+                (w) => w is DropdownMenuItem<AppLanguage>,
+              ),
+              matching: find.byIcon(Icons.check_rounded),
+            ),
+            findsOneWidget,
+          );
           await capture(t, 'language-options-${mode.name}');
           await t.tap(find.text('Bahasa Melayu').last);
           await t.pumpAndSettle();

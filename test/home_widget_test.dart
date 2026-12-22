@@ -124,7 +124,11 @@ void main() {
   ) async {
     final db = JournalDatabase(NativeDatabase.memory());
     await seedPrayerCalendar(db, now);
-    await db.save((await db.load(now)).copy(walkthroughSeen: true));
+    await db.save(
+      (await db.load(
+        now,
+      )).copy(walkthroughSeen: true, style: AppStyle.original),
+    );
     final widget = TestHomeWidget();
     await tester.pumpWidget(
       ProviderScope(

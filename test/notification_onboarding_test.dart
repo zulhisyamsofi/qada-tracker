@@ -138,7 +138,13 @@ void main() {
         final prayerToggle = find.byKey(
           const ValueKey('prayer-notifications-toggle'),
         );
+        await tester.scrollUntilVisible(
+          prayerToggle,
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.ensureVisible(prayerToggle);
+        await tester.pumpAndSettle();
         await tester.tap(prayerToggle);
         await tester.pumpAndSettle();
         journal = await db.load(now);

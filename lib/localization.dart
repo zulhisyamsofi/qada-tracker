@@ -83,8 +83,8 @@ const malay = <String, String>{
       "Tertinggal disimpan serta-merta. Selesai untuk hari ini tersedia selepas masuk waktu solat. Tarikh dikecualikan dan jeda rekod diurus dalam Tetapan.",
   "Open Settings → Prayer times & location to choose a Malaysian place or use your device location. Prayer times appear on Today.":
       "Buka Tetapan → Waktu solat & lokasi untuk memilih tempat di Malaysia atau lokasi peranti. Waktu solat dipaparkan pada Hari Ini.",
-  "Language, dark mode, prayer tracking, reminders, backups, and help are grouped in Settings.":
-      "Bahasa, mod gelap, rekod solat, peringatan, sandaran dan bantuan dikelompokkan dalam Tetapan.",
+  "Language, theme, dark mode, prayer tracking, reminders, backups, and help are grouped in Settings.":
+      "Bahasa, tema, mod gelap, rekod solat, peringatan, sandaran dan bantuan dikelompokkan dalam Tetapan.",
   "Past dates show a red badge counting missed prayers awaiting qada. The History badge adds these counts together. Unrecorded prayers do not add a badge. A checkmark means all five prayers are performed or qada completed.":
       "Tarikh terdahulu memaparkan lencana merah yang mengira solat tertinggal menunggu qada. Lencana Sejarah menjumlahkan kiraan ini. Solat belum direkod tidak menambah lencana. Tanda semak bermakna kelima-lima solat telah ditunaikan atau qada selesai.",
   "Select a date to edit its prayers using Done and Missed. Completed qada is excluded from pending counts. Tap today’s calendar date to return to Today.":
@@ -93,8 +93,8 @@ const malay = <String, String>{
       "Tekan baki qada solat untuk melihat tarikh tertinggal, yang terbaharu dahulu. Buka tarikh dalam Sejarah dan pilih Selesai selepas menunaikan qada.",
   "Qada also contains replacement history and weekly and monthly progress. Unrecorded missed prayers awaiting qada but never add qada debt.":
       "Qada juga mengandungi sejarah qada dan kemajuan mingguan serta bulanan. Solat belum direkod memerlukan perhatian tetapi tidak menambah hutang qada.",
-  "Settings contains language, dark mode, location, menstrual-period dates, reminder controls, manual backups, and the app walkthrough.":
-      "Tetapan mengandungi bahasa, mod gelap, lokasi, tarikh haid, kawalan peringatan, sandaran manual dan panduan aplikasi.",
+  "Settings contains language, theme, dark mode, location, menstrual-period dates, reminder controls, manual backups, and the app walkthrough.":
+      "Tetapan mengandungi bahasa, tema, mod gelap, lokasi, tarikh haid, kawalan peringatan, sandaran manual dan panduan aplikasi.",
   "Backups include your records and settings. Restore asks before replacing the current journal. You can replay this tour from Settings.":
       "Sandaran merangkumi rekod dan tetapan anda. Pemulihan meminta pengesahan sebelum menggantikan jurnal semasa. Anda boleh mengulang panduan ini daripada Tetapan.",
 
@@ -108,6 +108,7 @@ const malay = <String, String>{
   'Confirm': 'Sahkan',
   'Save': 'Simpan',
   'Done': 'Selesai',
+  'Missed': 'Tertinggal',
   'OK': 'OK',
   'Next': 'Seterusnya',
   'Back': 'Kembali',
@@ -507,4 +508,34 @@ const malay = <String, String>{
   "Tap the gear for language, appearance, the home-screen widget, and the Notifications group, including a daily check-in at your chosen time if any required prayer is still unrecorded.":
       "Tekan ikon tetapan untuk bahasa, paparan, widget dan pemberitahuan, termasuk peringatan harian pada waktu pilihan jika ada solat wajib belum direkod.",
   ', all five prayers completed': ', kelima-lima solat selesai',
+  'Theme': 'Tema',
+  'Mint grid': 'Grid pudina',
+  'Grid': 'Grid',
+  'Ring': 'Lingkaran',
+  'Original': 'Asal',
+  'Not yet': 'Belum masuk waktu',
+  'Since {value}': 'Sejak {value}',
+  'All recorded': 'Semua direkod',
+  '{value} is next': '{value} seterusnya',
+  'Tap a prayer on the ring to mark it done.':
+      'Tekan solat pada lingkaran untuk menandakan selesai.',
+  'Nothing left to make up.': 'Tiada solat untuk diqada.',
+  '1 prayer to make up': '1 solat perlu diqada',
+  '{value} prayers to make up': '{value} solat perlu diqada',
+  'prayer to make up': 'solat perlu diqada',
+  'prayers to make up': 'solat perlu diqada',
+  'to make up': 'perlu diqada',
+  '{value} made up': '{value} sudah diqada',
+  'Made up': 'Sudah qada',
+  'made up': 'diqada',
+  'Show all {value}': 'Tunjuk semua {value}',
+  'Show fewer': 'Tunjuk kurang',
+  'Each date shows its five prayers. Filled marks are performed or made up, and red marks are missed. The History badge counts missed prayers awaiting qada. Unrecorded prayers do not add a badge.':
+      'Setiap tarikh menunjukkan lima solat. Tanda berisi bermakna ditunaikan atau diqada, dan tanda merah bermakna tertinggal. Lencana Sejarah mengira solat tertinggal menunggu qada. Solat belum direkod tidak menambah lencana.',
+  'Select a date to edit its prayers using Done and Missed. Weekly and monthly progress is below. Tap today’s calendar date to return to Today.':
+      'Pilih tarikh untuk mengemas kini solat menggunakan Selesai dan Tertinggal. Kemajuan mingguan dan bulanan ada di bawah. Tekan tarikh hari ini untuk kembali ke Hari Ini.',
+  'Choose a prayer to see its missed dates, newest first. Tap Made up after completing its qada.':
+      'Pilih solat untuk melihat tarikh tertinggal, yang terbaharu dahulu. Tekan Sudah qada selepas menunaikan qada.',
+  'Qada also contains replacement history. Unrecorded prayers need attention but never add qada debt.':
+      'Qada juga mengandungi sejarah qada. Solat belum direkod memerlukan perhatian tetapi tidak menambah hutang qada.',
 };
