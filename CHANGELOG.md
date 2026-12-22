@@ -13,6 +13,8 @@ A new design, Mint grid, is the default on new and existing installations. **Set
 - The home-screen widget follows the theme. Every theme supports light and dark mode, Malay, large text, and high contrast.
 - The Missed button is now translated in Malay (Tertinggal).
 
+This version has a new signing key, so Android cannot install it over v1.37.0 or earlier. See [Moving to v1.38.0](USER_GUIDE.md#moving-to-v1380).
+
 ## Unreleased — Browser portfolio demo
 
 Adds a static Flutter web demonstration sharing the Android screens and domain logic. It uses separate IndexedDB-backed SQLite storage, synthetic records, fixed sample times, a visible demo banner, and Reset demo. Android notifications/widgets remain unavailable on the browser. Native database initialization and platform detection are conditionally imported so Android keeps its existing storage and service behavior. Uses JavaScript-safe replacement ID bounds and retires stale Undo messages when resetting the demo. Includes build/hosting instructions and a zipped static site; no live deployment is claimed.
