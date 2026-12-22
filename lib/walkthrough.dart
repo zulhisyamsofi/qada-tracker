@@ -5,6 +5,19 @@ import 'controller.dart';
 import 'prayer_times_controller.dart';
 import 'prayer_times_models.dart';
 import 'reminders.dart';
+import 'ui/app_theme.dart';
+
+/// Replacement copy where the mint themes work differently from Original.
+const _mintCopy = {
+  2: (
+    'Each date shows its five prayers. Filled marks are performed or made up, and red marks are missed. The History badge counts missed prayers awaiting qada. Unrecorded prayers do not add a badge.',
+    'Select a date to edit its prayers using Done and Missed. Weekly and monthly progress is below. Tap today’s calendar date to return to Today.',
+  ),
+  1: (
+    'Choose a prayer to see its missed dates, newest first. Tap Made up after completing its qada.',
+    'Qada also contains replacement history. Unrecorded prayers need attention but never add qada debt.',
+  ),
+};
 
 class WalkthroughStep {
   const WalkthroughStep(
@@ -48,7 +61,7 @@ const walkthroughSteps = [
     Icons.schedule_rounded,
     'Choose your prayer-time location',
     'Open Settings → Prayer times & location to choose a Malaysian place or use your device location. Prayer times appear on Today.',
-    'Language, dark mode, prayer tracking, reminders, backups, and help are grouped in Settings.',
+    'Language, theme, dark mode, prayer tracking, reminders, backups, and help are grouped in Settings.',
   ),
   WalkthroughStep(
     0,
@@ -80,7 +93,7 @@ const walkthroughSteps = [
     'nav-3',
     Icons.settings_outlined,
     'Your journal, your way',
-    'Settings contains language, dark mode, location, menstrual-period dates, reminder controls, manual backups, and the app walkthrough.',
+    'Settings contains language, theme, dark mode, location, menstrual-period dates, reminder controls, manual backups, and the app walkthrough.',
     'Backups include your records and settings. Restore asks before replacing the current journal. You can replay this tour from Settings.',
   ),
 ];
@@ -376,6 +389,9 @@ class _AppWalkthroughState extends ConsumerState<AppWalkthrough> {
   @override
   Widget build(BuildContext context) {
     final step = walkthroughSteps[index];
+    final (body, hint) =
+        (MintPalette.of(context) == null ? null : _mintCopy[step.tab]) ??
+        (step.body, step.hint);
     final theme = Theme.of(context);
     final roomy = MediaQuery.sizeOf(context).height >= 600;
     return PopScope(
@@ -498,7 +514,7 @@ class _AppWalkthroughState extends ConsumerState<AppWalkthrough> {
                                       ),
                                       const SizedBox(height: 10),
                                       Text(
-                                        tr(context, step.body),
+                                        tr(context, body),
                                         textAlign: TextAlign.center,
                                         style: theme.textTheme.bodyMedium
                                             ?.copyWith(height: 1.5),
@@ -518,7 +534,7 @@ class _AppWalkthroughState extends ConsumerState<AppWalkthrough> {
                                         child: Padding(
                                           padding: const EdgeInsets.all(12),
                                           child: Text(
-                                            tr(context, step.hint),
+                                            tr(context, hint),
                                             style: TextStyle(
                                               color: theme
                                                   .colorScheme

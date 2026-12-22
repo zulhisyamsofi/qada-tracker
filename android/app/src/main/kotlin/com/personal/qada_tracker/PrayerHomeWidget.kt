@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -101,6 +102,33 @@ class PrayerHomeWidget : AppWidgetProvider() {
         private val names = intArrayOf(R.id.widget_subuh_name, R.id.widget_zohor_name, R.id.widget_asar_name, R.id.widget_maghrib_name, R.id.widget_isyak_name)
         private val symbols = intArrayOf(R.id.widget_subuh_status, R.id.widget_zohor_status, R.id.widget_asar_status, R.id.widget_maghrib_status, R.id.widget_isyak_status)
 
+        /** Drawables and text colours for one theme in light or dark mode. */
+        private class Look(
+            val panel: Int, val box: Int, val done: Int, val missed: Int,
+            ink: String, muted: String, doneInk: String, missedInk: String, missedMark: String,
+        ) {
+            val ink = Color.parseColor(ink)
+            val muted = Color.parseColor(muted)
+            val doneInk = Color.parseColor(doneInk)
+            val missedInk = Color.parseColor(missedInk)
+            val missedMark = Color.parseColor(missedMark)
+        }
+
+        private fun original(dark: Boolean) = if (dark)
+            Look(R.drawable.widget_panel_dark, R.drawable.widget_box_dark, R.drawable.widget_box_done, R.drawable.widget_box_missed_dark,
+                ink = "#EDF9F2", muted = "#B5D8CA", doneInk = "#103B2C", missedInk = "#EDF9F2", missedMark = "#B5D8CA")
+        else
+            Look(R.drawable.widget_panel_light, R.drawable.widget_box_light, R.drawable.widget_box_done, R.drawable.widget_box_missed_light,
+                ink = "#173D31", muted = "#4C7163", doneInk = "#103B2C", missedInk = "#173D31", missedMark = "#4C7163")
+
+        /** Shared by Mint grid, Grid, and Ring. */
+        private fun mint(dark: Boolean) = if (dark)
+            Look(R.drawable.widget_mint_panel_dark, R.drawable.widget_mint_box_dark, R.drawable.widget_mint_done_dark, R.drawable.widget_mint_missed_dark,
+                ink = "#D9F8E9", muted = "#93CBB1", doneInk = "#07301F", missedInk = "#2B0508", missedMark = "#2B0508")
+        else
+            Look(R.drawable.widget_mint_panel_light, R.drawable.widget_mint_box_light, R.drawable.widget_mint_done_light, R.drawable.widget_mint_missed_light,
+                ink = "#07301F", muted = "#1F5A43", doneInk = "#98EBC4", missedInk = "#FFFFFF", missedMark = "#FFFFFF")
+
         internal fun execute(block: () -> Unit) { executor.execute(block) }
         private fun ids(context: Context) = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, PrayerHomeWidget::class.java))
 
@@ -126,19 +154,18 @@ class PrayerHomeWidget : AppWidgetProvider() {
             }
             val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             val dark = when (root?.optString("theme")) { "dark" -> true; "light" -> false; else -> systemDark }
-            val ink = android.graphics.Color.parseColor(if (dark) "#EDF9F2" else "#173D31")
-            val muted = android.graphics.Color.parseColor(if (dark) "#B5D8CA" else "#4C7163")
-            val doneInk = android.graphics.Color.parseColor("#103B2C")
+            // Journals saved before themes existed have no style and use the mint look, as in the app.
+            val look = if (root?.optString("style") == "original") original(dark) else mint(dark)
             val open = PendingIntent.getActivity(context, ALARM_ID, Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(PrayerReminders.OPEN_TODAY, true)
             }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return RemoteViews(context.packageName, R.layout.prayer_widget).apply {
-                setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_panel_dark else R.drawable.widget_panel_light)
+                setInt(R.id.widget_root, "setBackgroundResource", look.panel)
                 setOnClickPendingIntent(R.id.widget_root, open)
                 setOnClickPendingIntent(R.id.widget_title, open)
                 setOnClickPendingIntent(R.id.widget_prayers, open)
-                setTextColor(R.id.widget_title, ink)
+                setTextColor(R.id.widget_title, look.ink)
                 for ((index, prayer) in PrayerWidgetPolicy.prayers.withIndex()) {
                     val status = if (root != null) PrayerWidgetPolicy.status(root, date, prayer) else "unrecorded"
                     val entries = root?.optJSONArray("replacements")
@@ -146,15 +173,13 @@ class PrayerHomeWidget : AppWidgetProvider() {
                     val performed = status == "performed" || replaced
                     val exempt = status == "exempt"
                     val background = when {
-                        performed -> R.drawable.widget_box_done
-                        status == "missed" && dark -> R.drawable.widget_box_missed_dark
-                        status == "missed" -> R.drawable.widget_box_missed_light
-                        dark -> R.drawable.widget_box_dark
-                        else -> R.drawable.widget_box_light
+                        performed -> look.done
+                        status == "missed" -> look.missed
+                        else -> look.box
                     }
                     setInt(boxes[index], "setBackgroundResource", background)
-                    setTextColor(names[index], if (exempt) muted else if (performed) doneInk else ink)
-                    setTextColor(symbols[index], if (performed) doneInk else muted)
+                    setTextColor(names[index], if (exempt) look.muted else if (performed) look.doneInk else if (status == "missed") look.missedInk else look.ink)
+                    setTextColor(symbols[index], if (performed) look.doneInk else if (status == "missed") look.missedMark else look.muted)
                     setTextViewText(symbols[index], if (replaced) "✓" else when (status) { "performed" -> "✓"; "missed" -> "!"; "exempt" -> "–"; else -> "○" })
                     val label = PrayerWidgetPolicy.labels[index]
                     setContentDescription(boxes[index], if (root == null) "$label. Open Qada Tracker to start or refresh." else if (replaced) (if (root.optString("language") == "ms") "$label, qada ditunaikan. Buka aplikasi untuk semakan." else "$label, qada completed. Open the app to review.") else "$label, $status. ${if (exempt) "No qada. Tap to open the app." else if (performed) "Tap to leave unrecorded." else "Tap to mark performed for today."}")

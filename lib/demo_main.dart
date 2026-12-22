@@ -2,8 +2,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'controller.dart';
@@ -13,6 +11,7 @@ import 'model.dart';
 import 'prayer_times_api.dart';
 import 'prayer_times_controller.dart';
 import 'prayer_times_models.dart';
+import 'ui/app_theme.dart';
 
 // Frozen after all five sample start times. Never implies current live times.
 final demoNow = DateTime.utc(2026, 11, 13, 13);
@@ -21,6 +20,7 @@ Journal demoJournal() {
   var journal = Journal(
     startDate: DateTime(2026, 11, 10),
     theme: AppTheme.light,
+    style: AppStyle.mintGrid,
   );
   journal = journal.setStatuses(DateTime(2026, 11, 11), {
     for (final p in Prayer.values) p: PrayerStatus.performed,
@@ -84,11 +84,7 @@ class DemoLocation extends PrayerLocation {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks([
-      'Nunito',
-    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
-  });
+  addFontLicenses();
   runApp(const DemoBootstrap());
 }
 

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:qada_tracker/controller.dart';
 import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/main.dart';
@@ -105,7 +106,8 @@ void main() {
               of: find.byWidget(bar),
               matching: find.text(
                 [
-                  'Today',
+                  // Mint grid, the default theme, names the day.
+                  DateFormat('EEEE').format(now),
                   'Qada',
                   'History',
                   'Settings',
@@ -134,7 +136,7 @@ void main() {
         expect(find.byType(AppWalkthrough), findsNothing);
         saved = await db.load(now);
         expect(saved.walkthroughSeen, isTrue);
-        expect(find.text('0 of 5 prayers recorded today'), findsOneWidget);
+        expect(find.text('0/5'), findsOneWidget);
       } finally {
         await tester.pumpWidget(const SizedBox());
         await db.close();
@@ -163,6 +165,8 @@ void main() {
         180,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('App walkthrough'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('App walkthrough'));
       await tester.pumpAndSettle();
       expect(find.text(walkthroughSteps.first.title), findsOneWidget);

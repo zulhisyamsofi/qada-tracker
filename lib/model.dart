@@ -9,6 +9,9 @@ enum AppLanguage { en, ms }
 
 enum AppTheme { system, light, dark }
 
+/// Screen design, chosen separately from light or dark mode.
+enum AppStyle { mintGrid, grid, ring, original }
+
 extension PrayerLabel on Prayer {
   String get label =>
       const ['Subuh', 'Zohor', 'Asar', 'Maghrib', 'Isyak'][index];
@@ -120,6 +123,9 @@ class Journal {
     Map<Prayer, int>? starting,
     List<QadaEntry>? replacements,
     this.theme = AppTheme.system,
+    // New databases and journals saved before themes existed use Mint grid;
+    // see JournalDatabase.load and Journal.decode.
+    this.style = AppStyle.original,
     this.language = AppLanguage.en,
     this.reminderEnabled = false,
     this.reminderMinutes = 23 * 60,
@@ -144,6 +150,7 @@ class Journal {
   final Map<Prayer, int> starting;
   final List<QadaEntry> replacements;
   final AppTheme theme;
+  final AppStyle style;
   final AppLanguage language;
   final bool reminderEnabled;
 
@@ -181,6 +188,7 @@ class Journal {
     Map<Prayer, int>? starting,
     List<QadaEntry>? replacements,
     AppTheme? theme,
+    AppStyle? style,
     AppLanguage? language,
     bool? reminderEnabled,
     int? reminderMinutes,
@@ -194,6 +202,7 @@ class Journal {
     starting: starting ?? this.starting,
     replacements: replacements ?? this.replacements,
     theme: theme ?? this.theme,
+    style: style ?? this.style,
     language: language ?? this.language,
     reminderEnabled: reminderEnabled ?? this.reminderEnabled,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
@@ -491,6 +500,7 @@ class Journal {
     'version': 3,
     'startDate': dateKey(startDate),
     'theme': theme.name,
+    'style': style.name,
     'language': language.name,
     'reminderEnabled': reminderEnabled,
     'reminderMinutes': reminderMinutes,
@@ -602,6 +612,9 @@ class Journal {
         starting: starting,
         replacements: replacements,
         theme: AppTheme.values.byName(root['theme'] as String),
+        style: AppStyle.values.byName(
+          (root['style'] ?? AppStyle.mintGrid.name) as String,
+        ),
         language: AppLanguage.values.byName(
           (root['language'] ?? 'en') as String,
         ),

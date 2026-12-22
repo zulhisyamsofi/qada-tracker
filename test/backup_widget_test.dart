@@ -82,10 +82,12 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.ensureVisible(find.text('Export backup'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Export backup'));
       await tester.pumpAndSettle();
       expect(Journal.decode(files.exported!, now).toJson(), original.toJson());
       await tester.ensureVisible(find.text('Restore backup'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore backup'));
       await tester.pumpAndSettle();
       if (scenario == 'confirmation cancelled') {
