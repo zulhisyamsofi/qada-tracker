@@ -8,9 +8,21 @@ A personal Android prayer journal built with Flutter, Riverpod, and SQLite throu
 
 ## Smaller installation downloads
 
-From v1.12.0, GitHub downloads use optimized **release-mode** APKs with Dart AOT compilation, tree shaking, R8 code shrinking, resource shrinking, and icon tree shaking. No app features are removed. Choose the **arm64-v8a APK** for a Realme GT Master or most recent Android phones; the unsuffixed APK is a universal fallback containing all three supported processor types. Other downloads target older 32-bit ARM phones and x86-64 emulators. Keep the same APK variant for subsequent updates. Install one APK over the existing app to preserve the journal; the application ID and signing certificate remain the same.
+From v1.12.0, GitHub downloads use optimized **release-mode** APKs with Dart AOT compilation, tree shaking, R8 code shrinking, resource shrinking, and icon tree shaking. No app features are removed. Choose the **arm64-v8a APK** for a Realme GT Master or most recent Android phones; the unsuffixed APK is a universal fallback containing all three supported processor types. Other downloads target older 32-bit ARM phones and x86-64 emulators. Keep the same APK variant for subsequent updates. From v1.38.0, install each new APK over the existing app to preserve the journal.
 
 Reproduce all four optimized APKs and their checksums with `./scripts/build-release.sh`; output is under `build/releases/v<version>/`. The ordinary `scripts/validate.sh` still builds a debug APK for development checks. **Do not use the debug APK for distribution.** Release mode does not expose debug tools; it retains the existing personal-use signing key for update compatibility. Dart obfuscation is unnecessary for this size reduction.
+
+## Moving to v1.38.0
+
+v1.38.0 has a new signing key, because the earlier one was lost. Android refuses to install it over v1.37.0 or earlier, so move your journal once:
+
+1. In the old app, choose **Settings → Export backup** and save the file outside the app, such as in Downloads or Google Drive. Check that you can find it.
+2. Uninstall the old app. This erases the records stored in it.
+3. Install the v1.38.0 APK.
+4. Choose **Settings → Restore backup** and select the file.
+5. Allow notifications again if you use reminders, and add the home-screen widget again.
+
+Later versions install over v1.38.0 as usual.
 
 ## First launch walkthrough
 

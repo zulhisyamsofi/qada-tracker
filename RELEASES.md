@@ -47,6 +47,8 @@ Every version passed formatting, static analysis, its Flutter tests, and an Andr
 
 Each release contains `qada-tracker-v<version>.apk` and `SHA256SUMS`. From v1.12.0, that APK is an optimized universal fallback; additional `-arm64-v8a.apk`, `-armeabi-v7a.apk`, and `-x86_64.apk` downloads contain only their target processor libraries. ARM64 is recommended for the Realme GT Master. Optimized build command: `./scripts/build-release.sh`. All APKs retain package `com.personal.qada_tracker`, minimum API 24, target API 36, and the same debug signing certificate (`ccb3ba84ae54baeaa960c1f87f1f7a7f88c5a9604c49945dd3be8f734422d837`). Install the latest APK as an update to retain the journal, and use the same processor variant for subsequent updates (Flutter applies per-ABI version-code offsets).
 
+**From v1.38.0 the signing certificate is `a9c780c6a5515f15b2c9b015e987e815b82c84416ab3cd043554d3a165cb8b17`.** The key for v1.37.0 and earlier was lost with the workspace that built them. See [Moving to v1.38.0](USER_GUIDE.md#moving-to-v1380). The key is kept privately outside this repository. Copy it to `$ANDROID_USER_HOME/debug.keystore` before running `./scripts/build-release.sh`, and check the certificate of the finished APKs with `apksigner verify --print-certs`.
+
 No repository visibility change, Android store release, or cloud-environment publication is performed by this GitHub release process.
 
 ## Upload automation — release-tools-v1.0.0
