@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../model.dart';
+import 'app_theme.dart';
+import 'prayer_ring.dart';
 import 'review_indicators.dart';
 
 /// Editable Gregorian calendar with completed and pending prayer badges.
@@ -16,6 +18,7 @@ class HistoryCalendar extends StatefulWidget {
     this.completedDays = const {},
     this.onTodaySelected,
     this.showSelection = true,
+    this.dayColors,
     super.key,
   });
   final DateTime selectedDate, today;
@@ -25,6 +28,9 @@ class HistoryCalendar extends StatefulWidget {
   final ValueChanged<DateTime> onDateChanged;
   final VoidCallback? onTodaySelected;
   final bool showSelection;
+
+  /// One colour per prayer for tracked days, used by the mint themes.
+  final List<Color>? Function(DateTime day)? dayColors;
   @override
   State<HistoryCalendar> createState() => _HistoryCalendarState();
 }
@@ -98,6 +104,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
     final onTap = enabled ? () => selectDate(date) : null;
+    final mint = MintPalette.of(context);
     return Semantics(
       label:
           '${DateFormat.yMMMMEEEEd(Localizations.localeOf(context).languageCode).format(date)}${isToday ? ', today' : ''}${isToday && widget.onTodaySelected != null ? ', opens Today' : ''}'
@@ -107,97 +114,204 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
       selected: selected,
       onTap: onTap,
       child: ExcludeSemantics(
-        child: SizedBox(
-          height: 48,
-          child: InkWell(
-            key: ValueKey('history-date-${dateKey(date)}'),
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: DecoratedBox(
-                    key: ValueKey('history-day-${dateKey(date)}'),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected
-                          ? pending
-                                ? red.withValues(alpha: .16)
-                                : theme.colorScheme.primary
-                          : exempt
-                          ? theme.colorScheme.surfaceContainerHighest
-                          : null,
-                      border: pending
-                          ? Border.all(color: red, width: 2)
-                          : isToday && !selected
-                          ? Border.all(
-                              color: theme.colorScheme.primary,
-                              width: 1.2,
-                            )
-                          : null,
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Center(
-                          child: Text(
-                            tr(context, '${date.day}'),
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: text,
-                              fontWeight: pending || selected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                            ),
+        child: mint != null
+            ? mintDay(mint, date, enabled, selected, onTap)
+            : SizedBox(
+                height: 48,
+                child: InkWell(
+                  key: ValueKey('history-date-${dateKey(date)}'),
+                  onTap: onTap,
+                  customBorder: const CircleBorder(),
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: DecoratedBox(
+                          key: ValueKey('history-day-${dateKey(date)}'),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: selected
+                                ? pending
+                                      ? red.withValues(alpha: .16)
+                                      : theme.colorScheme.primary
+                                : exempt
+                                ? theme.colorScheme.surfaceContainerHighest
+                                : null,
+                            border: pending
+                                ? Border.all(color: red, width: 2)
+                                : isToday && !selected
+                                ? Border.all(
+                                    color: theme.colorScheme.primary,
+                                    width: 1.2,
+                                  )
+                                : null,
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Center(
+                                child: Text(
+                                  tr(context, '${date.day}'),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: text,
+                                    fontWeight: pending || selected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (completed || pending)
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    key: ValueKey(
+                                      '${completed ? 'history-completed' : 'history-pending'}-${dateKey(date)}',
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: completed
+                                          ? theme.colorScheme.primary
+                                          : red,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: completed
+                                        ? Icon(
+                                            Icons.check_rounded,
+                                            size: 12,
+                                            color: theme.colorScheme.onPrimary,
+                                          )
+                                        : Text(
+                                            '$pendingCount',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                              color: reviewIndicatorTextColor(
+                                                context,
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                        if (completed || pending)
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              key: ValueKey(
-                                '${completed ? 'history-completed' : 'history-pending'}-${dateKey(date)}',
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 16,
-                                minHeight: 16,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: completed
-                                    ? theme.colorScheme.primary
-                                    : red,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: completed
-                                  ? Icon(
-                                      Icons.check_rounded,
-                                      size: 12,
-                                      color: theme.colorScheme.onPrimary,
-                                    )
-                                  : Text(
-                                      '$pendingCount',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        color: reviewIndicatorTextColor(
-                                          context,
-                                        ),
-                                      ),
-                                    ),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
+              ),
+      ),
+    );
+  }
+
+  Widget mintDay(
+    MintPalette mint,
+    DateTime date,
+    bool enabled,
+    bool selected,
+    VoidCallback? onTap,
+  ) {
+    final colors = enabled ? widget.dayColors?.call(date) : null;
+    final isToday = date == widget.today;
+    final filled = selected && mint.cards;
+    final number = Text(
+      '${date.day}',
+      style: TextStyle(
+        fontSize: mint.cards ? 16 : 13,
+        fontWeight: enabled ? FontWeight.w700 : FontWeight.w400,
+        color: !enabled
+            ? mint.muted.withValues(alpha: .7)
+            : filled
+            ? mint.onFill
+            : mint.ink,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: Material(
+        key: ValueKey('history-day-${dateKey(date)}'),
+        color: filled
+            ? mint.fill
+            : enabled && (mint.cards || selected)
+            ? mint.soft
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(mint.cards ? 13 : 16),
+          side: isToday
+              ? BorderSide(color: mint.ink, width: 1.5)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('history-date-${dateKey(date)}'),
+          onTap: onTap,
+          child: SizedBox(
+            height: mint.cards ? 52 : 46,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: mint.cards
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          number,
+                          if (enabled) ...[
+                            const SizedBox(height: 4),
+                            SizedBox(
+                              height: 7,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final color in colors ?? const <Color>[])
+                                    Container(
+                                      width: 6,
+                                      height: 7,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(2),
+                                        color: color == mint.fill && filled
+                                            ? mint.onFill
+                                            : color == mint.soft
+                                            ? null
+                                            : color,
+                                        border: color == mint.soft
+                                            ? Border.all(
+                                                color: filled
+                                                    ? mint.onFill
+                                                    : mint.ink,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      )
+                    : colors == null
+                    ? number
+                    : MiniRing(
+                        size: 38,
+                        colors: [
+                          for (final color in colors)
+                            color == mint.soft ? mint.line : color,
+                        ],
+                        child: number,
+                      ),
               ),
             ),
           ),
@@ -208,6 +322,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
 
   @override
   Widget build(BuildContext context) {
+    final mint = MintPalette.of(context);
     final localizations = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
     final offset =
@@ -215,7 +330,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
     final days = DateUtils.getDaysInMonth(month.year, month.month);
     final rows = (offset + days + 6) ~/ 7;
     return Padding(
-      padding: const EdgeInsets.all(8),
+      padding: EdgeInsets.all(mint == null ? 8 : 0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -317,7 +432,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
             ),
           ),
           const SizedBox(height: 12),
-          if (widget.onTodaySelected != null)
+          if (mint == null && widget.onTodaySelected != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text(
@@ -341,26 +456,27 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.circle_outlined,
-                  size: 16,
-                  color: reviewIndicatorColor(context),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr(context, 'Missed prayers awaiting qada on past dates'),
-                    style: theme.textTheme.bodySmall,
+          if (mint == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.circle_outlined,
+                    size: 16,
+                    color: reviewIndicatorColor(context),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr(context, 'Missed prayers awaiting qada on past dates'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

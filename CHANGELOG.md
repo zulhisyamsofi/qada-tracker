@@ -2,6 +2,17 @@
 
 Each version tag identifies one feature edition.
 
+## Unreleased — Mint grid redesign and themes
+
+A new design, Mint grid, is the default on new and existing installations. **Settings → Preferences → Theme** switches between Mint grid, Grid, Ring, and Original, which keeps the previous look. The choice is saved with the journal and included in backups. Older backups still restore, and use Mint grid.
+
+- **Mint grid:** Today shows five large rows with prayer times and one-tap Done and Missed. History marks each day with five ticks.
+- **Grid:** a ring of the day's prayers above simple rows.
+- **Ring:** tap a prayer on the ring to mark it done. Recorded prayers are only selected, so a stray tap cannot clear one.
+- **Qada** in the new themes shows the total, one count per prayer, and full-width dates with **Made up**. Progress moves to the bottom of History.
+- The home-screen widget follows the theme. Every theme supports light and dark mode, Malay, large text, and high contrast.
+- The Missed button is now translated in Malay (Tertinggal).
+
 ## Unreleased — Browser portfolio demo
 
 Adds a static Flutter web demonstration sharing the Android screens and domain logic. It uses separate IndexedDB-backed SQLite storage, synthetic records, fixed sample times, a visible demo banner, and Reset demo. Android notifications/widgets remain unavailable on the browser. Native database initialization and platform detection are conditionally imported so Android keeps its existing storage and service behavior. Uses JavaScript-safe replacement ID bounds and retires stale Undo messages when resetting the demo. Includes build/hosting instructions and a zipped static site; no live deployment is claimed.

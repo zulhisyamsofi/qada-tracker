@@ -1,30 +1,126 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../model.dart';
+
+void addFontLicenses() => LicenseRegistry.addLicense(() async* {
+  for (final (family, file) in const [
+    ('Nunito', 'OFL.txt'),
+    ('Host Grotesk', 'HostGrotesk-OFL.txt'),
+    ('Red Hat Display', 'RedHatDisplay-OFL.txt'),
+  ]) {
+    yield LicenseEntryWithLineBreaks([
+      family,
+    ], await rootBundle.loadString('assets/fonts/$file'));
+  }
+});
+
+/// Flat colours shared by Mint grid, Grid, and Ring. Original has no palette,
+/// so `MintPalette.of(context) == null` means the glass design is in use.
+class MintPalette extends ThemeExtension<MintPalette> {
+  const MintPalette._({
+    required this.style,
+    required this.background,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.soft,
+    required this.fill,
+    required this.onFill,
+    required this.missed,
+    required this.onMissed,
+  });
+  factory MintPalette(
+    AppStyle style,
+    Brightness brightness, {
+    bool highContrast = false,
+  }) {
+    final dark = brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffd9f8e9) : const Color(0xff07301f);
+    return MintPalette._(
+      style: style,
+      background: dark ? const Color(0xff07301f) : const Color(0xff98ebc4),
+      ink: ink,
+      muted: highContrast
+          ? ink
+          : dark
+          ? const Color(0xff93cbb1)
+          : const Color(0xff1f5a43),
+      line: highContrast
+          ? ink
+          : dark
+          ? const Color(0xff2c6d50)
+          : const Color(0xff5dbb90),
+      soft: dark ? const Color(0xff124631) : const Color(0xffc4f6df),
+      fill: dark ? const Color(0xff98ebc4) : const Color(0xff07301f),
+      onFill: dark ? const Color(0xff07301f) : const Color(0xff98ebc4),
+      missed: dark ? const Color(0xffff9a9f) : const Color(0xffa3142a),
+      onMissed: dark ? const Color(0xff2b0508) : Colors.white,
+    );
+  }
+  final AppStyle style;
+  final Color background, ink, muted, line, soft, fill, onFill;
+  final Color missed, onMissed;
+
+  /// Mint grid uses rounded cards; Grid and Ring use flat rows and pills.
+  bool get cards => style == AppStyle.mintGrid;
+  static MintPalette? of(BuildContext context) =>
+      Theme.of(context).extension<MintPalette>();
+  @override
+  MintPalette copyWith() => this;
+  @override
+  MintPalette lerp(MintPalette? other, double t) =>
+      t < .5 || other == null ? this : other;
+}
 
 abstract final class QadaTheme {
-  static ThemeData build(Brightness brightness, {bool highContrast = false}) {
+  static ThemeData build(
+    Brightness brightness, {
+    bool highContrast = false,
+    AppStyle style = AppStyle.original,
+  }) {
     final dark = brightness == Brightness.dark;
-    final primary = dark ? const Color(0xffa4ebd0) : const Color(0xff166b51);
-    final foreground = dark ? const Color(0xffedf9f2) : const Color(0xff173d31);
-    final muted = dark ? const Color(0xffb5d8ca) : const Color(0xff4c7163);
-    final outline = dark ? const Color(0xff6aaf95) : const Color(0xff639c86);
-    final surface = dark ? const Color(0xff173a30) : const Color(0xfff4fcf7);
+    final mint = style == AppStyle.original
+        ? null
+        : MintPalette(style, brightness, highContrast: highContrast);
+    final font = switch (style) {
+      AppStyle.original => 'Nunito',
+      AppStyle.mintGrid => 'Host Grotesk',
+      AppStyle.grid || AppStyle.ring => 'Red Hat Display',
+    };
+    final primary =
+        mint?.fill ??
+        (dark ? const Color(0xffa4ebd0) : const Color(0xff166b51));
+    final foreground =
+        mint?.ink ?? (dark ? const Color(0xffedf9f2) : const Color(0xff173d31));
+    final muted =
+        mint?.muted ??
+        (dark ? const Color(0xffb5d8ca) : const Color(0xff4c7163));
+    final outline =
+        mint?.ink ?? (dark ? const Color(0xff6aaf95) : const Color(0xff639c86));
+    final surface =
+        mint?.soft ??
+        (dark ? const Color(0xff173a30) : const Color(0xfff4fcf7));
     final scheme =
         ColorScheme.fromSeed(
           seedColor: primary,
           brightness: brightness,
         ).copyWith(
           primary: primary,
-          onPrimary: dark ? const Color(0xff082a20) : Colors.white,
-          primaryContainer: dark
-              ? const Color(0xff245844)
-              : const Color(0xffcaf2df),
+          onPrimary:
+              mint?.onFill ?? (dark ? const Color(0xff082a20) : Colors.white),
+          primaryContainer:
+              mint?.background ??
+              (dark ? const Color(0xff245844) : const Color(0xffcaf2df)),
           onPrimaryContainer: foreground,
           surface: surface,
           onSurface: foreground,
           onSurfaceVariant: muted,
           outline: outline,
-          outlineVariant: outline.withValues(alpha: highContrast ? 1 : .42),
+          error: mint?.missed,
+          onError: mint?.onMissed,
+          outlineVariant:
+              mint?.line ?? outline.withValues(alpha: highContrast ? 1 : .42),
         );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(28),
@@ -33,20 +129,20 @@ abstract final class QadaTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      fontFamily: 'Nunito',
+      fontFamily: font,
     );
     final controls = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       ),
-      shape: const WidgetStatePropertyAll(StadiumBorder()),
-      textStyle: const WidgetStatePropertyAll(
-        TextStyle(
-          fontFamily: 'Nunito',
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
-        ),
+      shape: WidgetStatePropertyAll(
+        style == AppStyle.mintGrid
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))
+            : const StadiumBorder(),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        TextStyle(fontFamily: font, fontSize: 14, fontWeight: FontWeight.w800),
       ),
       side: WidgetStateProperty.resolveWith(
         (states) => BorderSide(
@@ -58,10 +154,11 @@ abstract final class QadaTheme {
       ),
     );
     return base.copyWith(
+      extensions: [?mint],
       scaffoldBackgroundColor: Colors.transparent,
       textTheme: base.textTheme.copyWith(
         headlineSmall: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 27,
           fontWeight: FontWeight.w800,
           letterSpacing: -.65,
@@ -69,39 +166,39 @@ abstract final class QadaTheme {
           height: 1.2,
         ),
         headlineMedium: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 34,
           fontWeight: FontWeight.w800,
           letterSpacing: -.8,
           color: foreground,
         ),
         titleLarge: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 22,
           fontWeight: FontWeight.w800,
           color: foreground,
         ),
         titleMedium: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 17,
           fontWeight: FontWeight.w700,
           color: foreground,
         ),
         bodyLarge: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 15,
           fontWeight: FontWeight.w600,
           color: foreground,
         ),
         bodyMedium: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 14,
           fontWeight: FontWeight.w500,
           color: foreground,
           height: 1.4,
         ),
         bodySmall: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 12,
           fontWeight: FontWeight.w500,
           color: muted,
@@ -157,7 +254,7 @@ abstract final class QadaTheme {
         indicatorShape: const StadiumBorder(),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
-            fontFamily: 'Nunito',
+            fontFamily: font,
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w800
@@ -245,13 +342,15 @@ abstract final class QadaTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        backgroundColor: dark
-            ? const Color(0xffd1f5e5)
-            : const Color(0xff163e31),
+        backgroundColor:
+            mint?.ink ??
+            (dark ? const Color(0xffd1f5e5) : const Color(0xff163e31)),
         contentTextStyle: TextStyle(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 14,
-          color: dark ? const Color(0xff13382b) : Colors.white,
+          color:
+              mint?.background ??
+              (dark ? const Color(0xff13382b) : Colors.white),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -262,8 +361,8 @@ abstract final class QadaTheme {
       datePickerTheme: DatePickerThemeData(
         backgroundColor: surface,
         shape: shape,
-        dayStyle: const TextStyle(
-          fontFamily: 'Nunito',
+        dayStyle: TextStyle(
+          fontFamily: font,
           fontSize: 14,
           fontWeight: FontWeight.w700,
         ),
@@ -277,12 +376,12 @@ abstract final class QadaTheme {
         iconColor: primary,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
         titleTextStyle: base.textTheme.titleMedium?.copyWith(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontWeight: FontWeight.w800,
           color: foreground,
         ),
         subtitleTextStyle: base.textTheme.bodySmall?.copyWith(
-          fontFamily: 'Nunito',
+          fontFamily: font,
           fontSize: 13,
           color: muted,
         ),

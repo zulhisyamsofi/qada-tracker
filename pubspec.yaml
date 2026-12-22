@@ -28,6 +28,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/fonts/HostGrotesk-OFL.txt
+    - assets/fonts/RedHatDisplay-OFL.txt
   fonts:
     - family: Nunito
       fonts:
@@ -38,4 +40,24 @@ flutter:
         - asset: assets/fonts/Nunito-Bold.ttf
           weight: 700
         - asset: assets/fonts/Nunito-ExtraBold.ttf
+          weight: 800
+    - family: Host Grotesk
+      fonts:
+        - asset: assets/fonts/HostGrotesk-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/HostGrotesk-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/HostGrotesk-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/HostGrotesk-ExtraBold.ttf
+          weight: 800
+    - family: Red Hat Display
+      fonts:
+        - asset: assets/fonts/RedHatDisplay-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/RedHatDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatDisplay-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/RedHatDisplay-ExtraBold.ttf
           weight: 800

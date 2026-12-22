@@ -190,6 +190,27 @@ class PrayerHomeWidgetTest {
         for (id in listOf(41, 42)) assertEquals("○", manager.getViewFor(id).findViewById<TextView>(R.id.widget_subuh_status).text.toString())
     }
 
+    @Test fun widgetColoursFollowTheAppTheme() {
+        val root = PrayerWidgetPolicy.perform(journal(), today, "subuh").put("theme", "light")
+        fun inks(): Pair<Int, Int> {
+            val view = PrayerHomeWidget.views(context, 79, root, clock()).apply(context, FrameLayout(context))
+            capture(view, "widget-style-${root.optString("style", "none")}-${root.getString("theme")}", 360, 88)
+            return view.findViewById<TextView>(R.id.widget_subuh_name).currentTextColor to
+                view.findViewById<TextView>(R.id.widget_asar_name).currentTextColor
+        }
+        val mint = android.graphics.Color.parseColor("#98EBC4") to android.graphics.Color.parseColor("#07301F")
+        root.remove("style")
+        assertEquals(mint, inks())
+        for (style in listOf("mintGrid", "grid", "ring")) {
+            root.put("style", style)
+            assertEquals(mint, inks())
+        }
+        root.put("style", "original")
+        assertEquals(android.graphics.Color.parseColor("#103B2C") to android.graphics.Color.parseColor("#173D31"), inks())
+        root.put("style", "mintGrid").put("theme", "dark")
+        assertEquals(android.graphics.Color.parseColor("#07301F") to android.graphics.Color.parseColor("#D9F8E9"), inks())
+    }
+
     @Test fun remoteViewsRenderFiveAccessibleButtonsInBothThemes() {
         val metadata = context.resources.getXml(R.xml.prayer_widget_info)
         while (metadata.eventType != org.xmlpull.v1.XmlPullParser.START_TAG) metadata.next()

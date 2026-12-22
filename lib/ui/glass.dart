@@ -1,6 +1,7 @@
 import '../localization.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'app_theme.dart';
 import 'review_indicators.dart';
 
 class GlassBackdrop extends StatelessWidget {
@@ -8,6 +9,8 @@ class GlassBackdrop extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
+    final mint = MintPalette.of(context);
+    if (mint != null) return ColoredBox(color: mint.background, child: child);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final size = MediaQuery.sizeOf(context);
     return Stack(
@@ -117,6 +120,24 @@ class GlassCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
+    final mint = MintPalette.of(context);
+    if (mint != null) {
+      // Grid and Ring are flat; Mint grid groups content on solid cards.
+      return Padding(
+        padding: margin,
+        child: Material(
+          color: mint.cards ? mint.soft : Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(mint.cards ? 20 : 0),
+            side: contrast && mint.cards
+                ? BorderSide(color: mint.line)
+                : BorderSide.none,
+          ),
+          child: child,
+        ),
+      );
+    }
     final tint = color ?? theme.colorScheme.surface;
     final decoration = BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
