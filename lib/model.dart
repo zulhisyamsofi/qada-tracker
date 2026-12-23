@@ -515,9 +515,14 @@ class Journal {
     },
     'replacements': replacements.map((e) => e.toJson()).toList(),
   };
+
+  /// Compact text for the database; [export] is the readable backup file.
+  String encode() => jsonEncode(toJson());
   String export() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  static Journal decode(String source, DateTime now) {
+  /// Dates are never compared with the phone's clock. A wrong clock must not
+  /// lock the user out of records that were saved with a later date.
+  static Journal decode(String source) {
     try {
       final root = jsonDecode(source);
       if (root is! Map<String, dynamic> ||
@@ -534,7 +539,7 @@ class Journal {
           'Tracking pauses require backup version 2.',
         );
       }
-      if (start.isBefore(earliestJournalDay) || start.isAfter(dayOnly(now))) {
+      if (start.isBefore(earliestJournalDay) || start.year > 2200) {
         throw const FormatException('Invalid tracking start date.');
       }
       final rawStarting = root['starting'] as Map<String, dynamic>;
@@ -552,7 +557,7 @@ class Journal {
       final records = <String, Map<Prayer, PrayerStatus>>{};
       for (final e in (root['records'] as Map<String, dynamic>).entries) {
         final day = parseDay(e.key);
-        if (day.isBefore(earliestJournalDay) || day.isAfter(dayOnly(now))) {
+        if (day.isBefore(earliestJournalDay) || day.year > 2200) {
           throw const FormatException('Record date outside supported period.');
         }
         final row = e.value as Map<String, dynamic>;
@@ -585,8 +590,8 @@ class Journal {
             n is! int ||
             n <= 0 ||
             n > 1000000000 ||
-            dayOnly(time.toLocal()).isBefore(start) ||
-            dayOnly(time.toLocal()).isAfter(dayOnly(now))) {
+            time.isBefore(earliestJournalDay) ||
+            time.year > 2200) {
           throw const FormatException('Invalid replacement entry.');
         }
         if (e['missedDate'] != null && root['version'] != 3) {

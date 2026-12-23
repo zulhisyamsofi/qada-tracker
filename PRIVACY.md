@@ -16,7 +16,7 @@ Notifications are scheduled locally by Android, not remote push messages. Permis
 
 ## Export, deletion, and repository samples
 
-Manual backups are unencrypted JSON containing records and settings, including exemption intervals and saved place coordinates. The user chooses the destination with Android's document picker; choosing a cloud-backed destination is an explicit export outside the app. Restore validates the file and asks before replacing local records atomically.
+Manual backups are unencrypted JSON containing records and settings, including exemption intervals and saved place coordinates. The user chooses the destination with Android's document picker; choosing a cloud-backed destination is an explicit export outside the app. Restore validates the file and asks before replacing local records atomically. The replaced journal stays on the device as one safety copy until the next restore or until the app's data is removed.
 
 Uninstalling normally removes app-private data. Exported backups remain wherever the user saved them and must be deleted separately. No developer server holds a copy to delete or recover.
 

@@ -312,8 +312,20 @@ const malay = <String, String>{
   'Backup restored.': 'Sandaran dipulihkan.',
   'Replace your journal?': 'Gantikan jurnal anda?',
   'Replace and restore': 'Ganti dan pulihkan',
-  'Restore {value} recorded days and {value} replacement entries? All current records and settings will be replaced.':
-      'Pulihkan {value} hari rekod dan {value} entri penggantian? Semua rekod dan tetapan semasa akan diganti.',
+  'Restore {value} recorded days and {value} replacement entries? All current records and settings will be replaced. You can undo this in Settings.':
+      'Pulihkan {value} hari rekod dan {value} entri penggantian? Semua rekod dan tetapan semasa akan diganti. Anda boleh membatalkannya di Tetapan.',
+  'Save a copy': 'Simpan salinan',
+  'Copy saved. Keep it somewhere safe.':
+      'Salinan disimpan. Simpan di tempat yang selamat.',
+  'No stored journal was found.': 'Tiada jurnal tersimpan ditemui.',
+  'Undo last restore': 'Batalkan pemulihan terakhir',
+  'Undo last restore?': 'Batalkan pemulihan terakhir?',
+  'Bring back the journal replaced on {value}.':
+      'Kembalikan jurnal yang diganti pada {value}.',
+  'Bring back {value} recorded days and {value} replacement entries? The current journal is kept, so you can switch back.':
+      'Kembalikan {value} hari rekod dan {value} entri penggantian? Jurnal semasa disimpan, jadi anda boleh menukar semula.',
+  'Bring back': 'Kembalikan',
+  'Previous journal is back.': 'Jurnal sebelumnya telah dikembalikan.',
   'Export a backup regularly and keep it somewhere safe. Backups contain your personal prayer records in plain text. Restore replaces your current journal.':
       'Eksport sandaran secara berkala dan simpan dengan selamat. Sandaran mengandungi rekod solat peribadi dalam teks biasa. Pemulihan menggantikan jurnal semasa.',
   'Balance conflict': 'Konflik baki',

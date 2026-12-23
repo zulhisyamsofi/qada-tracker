@@ -23,7 +23,7 @@ void main() {
     }, start);
     expect(j.status(start, Prayer.subuh), PrayerStatus.performed);
     expect(j.status(nextDay(start), Prayer.subuh), PrayerStatus.unrecorded);
-    final restored = Journal.decode(j.export(), today);
+    final restored = Journal.decode(j.export());
     expect(restored.status(start, Prayer.subuh), PrayerStatus.performed);
     expect(restored.unresolvedDays(today).length, 3);
     expect(nextDay(DateTime(2026, 12, 31)), DateTime(2027, 1, 1));
@@ -127,24 +127,21 @@ void main() {
         }, today)
         .complete(Prayer.isyak, 2, today, 'one')
         .copy(theme: AppTheme.dark);
-    expect(Journal.decode(j.export(), today).toJson(), j.toJson());
+    expect(Journal.decode(j.export()).toJson(), j.toJson());
   });
   test(
     'backup rejects invalid version, malformed data and negative balances',
     () {
-      expect(() => Journal.decode('{', today), throwsFormatException);
+      expect(() => Journal.decode('{'), throwsFormatException);
       void invalid(void Function(Map<String, dynamic>) mutate) {
         final json = jsonDecode(fresh().export()) as Map<String, dynamic>;
         mutate(json);
-        expect(
-          () => Journal.decode(jsonEncode(json), today),
-          throwsFormatException,
-        );
+        expect(() => Journal.decode(jsonEncode(json)), throwsFormatException);
       }
 
       invalid((j) => j['version'] = 999);
       invalid((j) => j['startDate'] = '2026-02-30');
-      invalid((j) => j['startDate'] = '2027-01-01');
+      invalid((j) => j['startDate'] = '2201-01-01');
       invalid((j) => j['theme'] = 'unknown');
       invalid((j) => j['starting']['subuh'] = 1.5);
       invalid(
@@ -164,7 +161,7 @@ void main() {
       );
       invalid(
         (j) => j['records'] = {
-          '2026-11-14': {'subuh': 'missed'},
+          '2201-01-01': {'subuh': 'missed'},
         },
       );
       final entry = {
@@ -248,7 +245,7 @@ void main() {
             for (final p in Prayer.values) p: PrayerStatus.missed,
           }, today)
           .complete(Prayer.subuh, 1, today, 'backfill-qada');
-      final restored = Journal.decode(j.export(), today);
+      final restored = Journal.decode(j.export());
       expect(restored.toJson(), j.toJson());
       expect(restored.outstanding, 4);
       expect(restored.days(today).map(dateKey).first, '1999-12-31');

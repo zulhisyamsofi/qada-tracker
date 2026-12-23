@@ -152,7 +152,7 @@ void main() {
         expect(journal.prayerTimes.place.id, 'johor_bahru');
         expect(service.requests, 1);
         expect(
-          Journal.decode(journal.export(), now).prayerTimes.notifications,
+          Journal.decode(journal.export()).prayerTimes.notifications,
           isFalse,
         );
       } finally {

@@ -19,6 +19,10 @@ final journalProvider = AsyncNotifierProvider<JournalController, Journal>(
   JournalController.new,
 );
 
+final safetyCopyProvider = FutureProvider<SafetyCopy?>(
+  (ref) async => (await ref.watch(databaseProvider.future)).safetyCopy(),
+);
+
 class JournalController extends AsyncNotifier<Journal> {
   Future<void> _queue = Future.value();
   @override
@@ -43,26 +47,25 @@ class JournalController extends AsyncNotifier<Journal> {
   }
 
   // Serialize rapid taps and restores; failed disk writes never update the UI.
-  Future<void> change(Journal Function(Journal) update) => _change(update);
+  Future<void> change(Journal Function(Journal) update) => _write(
+    (db, now) => db.change(
+      now,
+      update,
+      validate: (current, next, calendar) => PrayerRecordingPolicy.validate(
+        current,
+        next,
+        calendar,
+        ref.read(clockProvider)(),
+      ),
+    ),
+  );
 
-  Future<void> _change(
-    Journal Function(Journal) update, {
-    bool restoring = false,
-  }) {
+  Future<void> _write(
+    Future<Journal> Function(JournalDatabase, DateTime) write,
+  ) {
     final operation = _queue.then((_) async {
       final db = await ref.read(databaseProvider.future);
-      final next = await db.change(
-        ref.read(clockProvider)(),
-        update,
-        validate: restoring
-            ? null
-            : (current, next, calendar) => PrayerRecordingPolicy.validate(
-                current,
-                next,
-                calendar,
-                ref.read(clockProvider)(),
-              ),
-      );
+      final next = await write(db, ref.read(clockProvider)());
       if (!ref.mounted) return;
       state = AsyncData(next);
       await refreshReminders();
@@ -128,6 +131,10 @@ class JournalController extends AsyncNotifier<Journal> {
     ),
   );
   // Restores preserve already confirmed records; they are not new check-ins.
-  Future<void> restore(Journal validated) =>
-      _change((_) => validated, restoring: true);
+  // The replaced journal is kept as the safety copy, so restoring that copy
+  // undoes the restore.
+  Future<void> restore(Journal validated) async {
+    await _write((db, now) => db.restore(validated, now));
+    ref.invalidate(safetyCopyProvider);
+  }
 }

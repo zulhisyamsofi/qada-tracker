@@ -130,7 +130,7 @@ void main() {
         j = await db.load(now);
         expect(j.status(old, Prayer.subuh), PrayerStatus.performed);
         expect(j.status(old, Prayer.zohor), PrayerStatus.missed);
-        expect(Journal.decode(j.export(), now).toJson(), j.toJson());
+        expect(Journal.decode(j.export()).toJson(), j.toJson());
         await tester.tap(find.text('History').last);
         await tester.pumpAndSettle();
         expect(find.text('1 day needs review'), findsNothing);

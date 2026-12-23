@@ -98,14 +98,11 @@ void main() {
     'version 3 backup validates links and reads version 1/2 without inventing dates',
     () {
       final j = missed().completeMiss(day, Prayer.subuh, now, 'qada');
-      expect(Journal.decode(j.export(), now).toJson(), j.toJson());
+      expect(Journal.decode(j.export()).toJson(), j.toJson());
       void invalid(void Function(Map<String, dynamic>) update) {
         final root = jsonDecode(j.export()) as Map<String, dynamic>;
         update(root);
-        expect(
-          () => Journal.decode(jsonEncode(root), now),
-          throwsFormatException,
-        );
+        expect(() => Journal.decode(jsonEncode(root)), throwsFormatException);
       }
 
       invalid((r) => r['version'] = 2);
@@ -122,7 +119,7 @@ void main() {
       for (final version in [1, 2]) {
         final root = missed().complete(Prayer.subuh, 1, now, 'old').toJson()
           ..['version'] = version;
-        final legacy = Journal.decode(jsonEncode(root), now);
+        final legacy = Journal.decode(jsonEncode(root));
         expect(legacy.balance(Prayer.subuh), 0);
         expect(legacy.replacements.single.missedDate, isNull);
       }

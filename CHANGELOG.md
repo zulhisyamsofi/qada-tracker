@@ -2,6 +2,13 @@
 
 Each version tag identifies one feature edition.
 
+## Unreleased — Safer records
+
+- **Saving:** the app, home-screen widget, and alarms now share Android's own database library. Before, the app carried a second copy, and the two could cancel each other's file locks while saving. Existing records stay in place.
+- **Wrong phone date:** the journal opens even when the phone's date is earlier than the newest record.
+- **Rescue options:** if the journal cannot be opened, the error screen offers **Save a copy** and **Restore backup** next to **Retry**. A damaged database file is no longer deleted automatically.
+- **Undo last restore:** restoring a backup keeps the journal it replaces. **Settings → Backups → Undo last restore** brings it back, and switches again if needed.
+
 ## v1.38.2 — Prayer time outages no longer block marking
 
 - When today's prayer times cannot load, Done and Missed still work in the app, and the home-screen widget still marks prayers performed. Start times are checked again as soon as times are available. Isyak still cannot be marked Missed before midnight.
