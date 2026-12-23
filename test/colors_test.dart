@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qada_tracker/model.dart';
 import 'package:qada_tracker/ui/app_theme.dart';
 import 'package:qada_tracker/ui/color_combinations.dart';
-import 'package:qada_tracker/ui/glass.dart';
+import 'package:qada_tracker/ui/navigation_bar.dart';
 import 'theme_ui_test.dart' show capture;
 import 'themes_test.dart' show close, mintFonts, mark, now, open, openTab, seed;
 
@@ -149,10 +149,10 @@ void main() {
   for (final style in AppStyle.values) {
     testWidgets('${style.name} shows an icon on every tab', (tester) async {
       final db = await open(tester, seed(style));
-      for (final (i, icon) in GlassNavigationBar.icons.indexed) {
+      for (final (i, icon) in AppNavigationBar.icons.indexed) {
         final open = i == 0;
         expect(
-          find.byIcon(open ? GlassNavigationBar.selectedIcons[i] : icon),
+          find.byIcon(open ? AppNavigationBar.selectedIcons[i] : icon),
           findsWidgets,
         );
       }

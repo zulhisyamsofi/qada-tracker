@@ -255,6 +255,8 @@ void main() {
           180,
           scrollable: find.byType(Scrollable).first,
         );
+        await tester.ensureVisible(find.text('App walkthrough'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('App walkthrough'));
         await tester.pumpAndSettle();
         await openConsent(tester);

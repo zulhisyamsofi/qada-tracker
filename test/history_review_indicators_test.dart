@@ -84,7 +84,7 @@ void main() {
         await t.pumpWidget(app(db));
         await t.pumpAndSettle();
         expectCount(t, 2);
-        await t.tap(find.text('History').last);
+        await t.tap(find.byTooltip(RegExp('^History')).last);
         await t.pumpAndSettle();
         final pending = find.byKey(
           const ValueKey('history-pending-2026-11-13'),
@@ -148,7 +148,7 @@ void main() {
         await t.pumpWidget(app(db));
         await t.pumpAndSettle();
         expectCount(t, 0);
-        await t.tap(find.text('History').last);
+        await t.tap(find.byTooltip(RegExp('^History')).last);
         await t.pumpAndSettle();
         await openDate(t, earlier);
         await tapMark(t, Prayer.subuh);
@@ -197,7 +197,7 @@ void main() {
         await t.pumpAndSettle();
         expectCount(t, 0);
         expect((await db.load(clock)).outstanding, 0);
-        await t.tap(find.text('History').last);
+        await t.tap(find.byTooltip(RegExp('^History')).last);
         await t.pumpAndSettle();
         expect(
           t.widget<HistoryCalendar>(find.byType(HistoryCalendar)).selectedDate,
@@ -333,7 +333,7 @@ void main() {
             findsOneWidget,
           );
           await capture(tester, 'history-badge-narrow-${mode.name}');
-          await tester.tap(find.text('History').last);
+          await tester.tap(find.byTooltip(RegExp('^History')).last);
           await tester.pumpAndSettle();
           await tester.scrollUntilVisible(
             date('2026-11-13'),

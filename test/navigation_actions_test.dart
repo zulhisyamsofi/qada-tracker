@@ -31,7 +31,7 @@ void main() {
       try {
         await t.pumpWidget(app(db));
         await t.pumpAndSettle();
-        await tap(t, find.text('Qada').last);
+        await tap(t, find.byTooltip(RegExp('^Qada')).last);
         await tap(t, find.byKey(const ValueKey('qada-balance-subuh')));
         expect(find.text('Subuh · baki qada'), findsOneWidget);
         final dateLabel = find.text(
@@ -85,7 +85,7 @@ void main() {
         try {
           await t.pumpWidget(app(db));
           await t.pumpAndSettle();
-          await tap(t, find.text('Qada').last);
+          await tap(t, find.byTooltip(RegExp('^Qada')).last);
           await tap(t, find.byKey(const ValueKey('qada-balance-isyak')));
           await tap(t, find.byKey(ValueKey('open-miss-${dateKey(day)}-isyak')));
           final card = find.byKey(
@@ -219,7 +219,7 @@ void main() {
         try {
           await t.pumpWidget(app(db));
           await t.pumpAndSettle();
-          await tap(t, find.text('Qada').last);
+          await tap(t, find.byTooltip(RegExp('^Qada')).last);
           await tap(t, find.byKey(const ValueKey('qada-balance-subuh')));
           final entries = find.byWidgetPredicate(
             (w) =>
@@ -253,7 +253,7 @@ void main() {
             (await db.load(now)).replacementFor(dates.last, Prayer.subuh),
             isNotNull,
           );
-          await tap(t, find.text('Qada').last);
+          await tap(t, find.byTooltip(RegExp('^Qada')).last);
           await scrollTo(t, find.text('Progress'));
           expect(find.byKey(const ValueKey('history-page')), findsNothing);
           await capture(t, 'qada-progress-${theme.name}');
@@ -280,7 +280,7 @@ void main() {
             ),
             findsNothing,
           );
-          await tap(t, find.text('Settings').last);
+          await tap(t, find.byTooltip(RegExp('^Settings')).last);
           expect(find.byKey(const ValueKey('settings-page')), findsOneWidget);
           await capture(t, 'settings-organized-${theme.name}');
           for (final title in [

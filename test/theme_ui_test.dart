@@ -148,7 +148,7 @@ void main() {
       ).pop();
       await tester.pumpAndSettle();
       for (final tab in ['History', 'Qada']) {
-        await tester.tap(find.text(tab).last);
+        await tester.tap(find.byTooltip(RegExp('^$tab')).last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Qada Tracker'), findsNothing);
@@ -208,7 +208,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await capture(tester, 'accessibility-320');
     for (final tab in ['History', 'Qada']) {
-      await tester.tap(find.text(tab).last);
+      await tester.tap(find.byTooltip(RegExp('^$tab')).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await capture(tester, '${tab.toLowerCase()}-accessibility-320');

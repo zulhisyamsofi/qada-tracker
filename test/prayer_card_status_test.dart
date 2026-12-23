@@ -136,7 +136,7 @@ void main() {
             appearance(now, Prayer.subuh).leadingBorderColor,
             done.leadingBorderColor,
           );
-          await tester.tap(find.text('History').last);
+          await tester.tap(find.byTooltip(RegExp('^History')).last);
           await tester.pumpAndSettle();
           final date = find.byKey(const ValueKey('history-date-2026-11-13'));
           await tester.scrollUntilVisible(

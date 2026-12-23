@@ -5,9 +5,7 @@ import '../localization.dart';
 import '../model.dart';
 import 'app_theme.dart';
 import 'color_combinations.dart';
-import 'glass.dart';
 import 'prayer_ring.dart';
-import 'review_indicators.dart';
 
 /// One prayer on one day, ready to draw in any of the mint themes.
 class PrayerItem {
@@ -953,132 +951,6 @@ class MintProgress extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Flat tab bar for the mint themes, with the same icons as Original's bar.
-class MintNavigationBar extends StatelessWidget {
-  const MintNavigationBar({
-    required this.selectedIndex,
-    required this.onSelected,
-    required this.destinationKeys,
-    required this.pendingPrayerCount,
-    super.key,
-  });
-  final int selectedIndex, pendingPrayerCount;
-  final ValueChanged<int> onSelected;
-  final List<GlobalKey> destinationKeys;
-  @override
-  Widget build(BuildContext context) {
-    final mint = MintPalette.of(context)!;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: mint.background,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: mint.line),
-      ),
-      child: Row(
-        spacing: 5,
-        children: [
-          for (final (i, label) in GlassNavigationBar.labels.indexed)
-            Expanded(child: _destination(context, mint, i, label)),
-        ],
-      ),
-    );
-  }
-
-  Widget _destination(
-    BuildContext context,
-    MintPalette mint,
-    int index,
-    String label,
-  ) {
-    final selected = index == selectedIndex;
-    final icon = Icon(
-      selected
-          ? GlassNavigationBar.selectedIcons[index]
-          : GlassNavigationBar.icons[index],
-      size: 23,
-      color: selected ? mint.onFill : mint.ink,
-    );
-    final badge = index == 2 && pendingPrayerCount > 0;
-    final description = tr(
-      context,
-      badge
-          ? 'History, $pendingPrayerCount missed prayers awaiting qada'
-          : label,
-    );
-    return Semantics(
-      key: destinationKeys[index],
-      button: true,
-      selected: selected,
-      label: description,
-      onTap: () => onSelected(index),
-      child: ExcludeSemantics(
-        child: Tooltip(
-          message: description,
-          child: Material(
-            color: selected ? mint.fill : mint.soft,
-            borderRadius: BorderRadius.circular(18),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onSelected(index),
-              child: SizedBox(
-                height: 56,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      height: 26,
-                      child: index == 2
-                          ? Badge(
-                              key: const ValueKey('history-review-badge'),
-                              isLabelVisible: badge,
-                              backgroundColor: reviewIndicatorColor(context),
-                              textColor: reviewIndicatorTextColor(context),
-                              label: Text(
-                                '$pendingPrayerCount',
-                                textScaler: MediaQuery.textScalerOf(
-                                  context,
-                                ).clamp(maxScaleFactor: 1.3),
-                              ),
-                              child: icon,
-                            )
-                          : icon,
-                    ),
-                    const SizedBox(height: 2),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          tr(context, label),
-                          maxLines: 1,
-                          // One size for all four, so they shrink together.
-                          textScaler: MediaQuery.textScalerOf(
-                            context,
-                          ).clamp(maxScaleFactor: 1.15),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.2,
-                            fontWeight: selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: selected ? mint.onFill : mint.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

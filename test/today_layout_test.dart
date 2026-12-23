@@ -129,7 +129,7 @@ void main() {
             expect(find.text('5/5'), findsOneWidget);
             if (size.width == 390) visibleCheckboxes(tester);
             expect((await db.load(now)).outstanding, 0);
-            await tester.tap(find.text('History').last);
+            await tester.tap(find.byTooltip(RegExp('^History')).last);
             await tester.pumpAndSettle();
             await tester.scrollUntilVisible(
               find.byType(HistoryCalendar),
@@ -199,7 +199,7 @@ void main() {
           tester.element(find.text('Prayer times & location').last),
         ).pop();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Today').last);
+        await tester.tap(find.byTooltip(RegExp('^Today')).last);
         await tester.pumpAndSettle();
         visibleCheckboxes(tester);
         await tester.pumpWidget(const SizedBox());

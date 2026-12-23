@@ -22,6 +22,7 @@ import 'prayer_time_format.dart';
 import 'walkthrough.dart';
 import 'ui/history_calendar.dart';
 import 'ui/mint_views.dart';
+import 'ui/navigation_bar.dart';
 import 'ui/settings_group.dart';
 
 void main() {
@@ -404,45 +405,21 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           ),
         ),
       ),
-      bottomNavigationBar: mint != null
-          ? SafeArea(
-              top: false,
-              child: MintNavigationBar(
-                selectedIndex: tab,
-                destinationKeys: navigationKeys,
-                pendingPrayerCount: pendingCounts.values.fold(
-                  0,
-                  (sum, count) => sum + count,
-                ),
-                onSelected: (index) => setState(() {
-                  tab = index;
-                  focusedPrayer = null;
-                }),
-              ),
-            )
-          : SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: GlassCard(
-                frosted: true,
-                radius: 36,
-                margin: EdgeInsets.zero,
-                borderColor: Theme.of(context).colorScheme.outline,
-                borderWidth: 1,
-                child: GlassNavigationBar(
-                  selectedIndex: tab,
-                  destinationKeys: navigationKeys,
-                  pendingPrayerCount: pendingCounts.values.fold(
-                    0,
-                    (sum, count) => sum + count,
-                  ),
-                  onDestinationSelected: (index) => setState(() {
-                    tab = index;
-                    focusedPrayer = null;
-                  }),
-                ),
-              ),
-            ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: AppNavigationBar(
+          selectedIndex: tab,
+          destinationKeys: navigationKeys,
+          pendingPrayerCount: pendingCounts.values.fold(
+            0,
+            (sum, count) => sum + count,
+          ),
+          onSelected: (index) => setState(() {
+            tab = index;
+            focusedPrayer = null;
+          }),
+        ),
+      ),
     );
   }
 
