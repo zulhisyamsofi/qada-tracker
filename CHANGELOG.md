@@ -2,7 +2,7 @@
 
 Each version tag identifies one feature edition.
 
-## Unreleased — Prayer time outages no longer block marking
+## v1.38.2 — Prayer time outages no longer block marking
 
 - When today's prayer times cannot load, Done and Missed still work in the app, and the home-screen widget still marks prayers performed. Start times are checked again as soon as times are available. Isyak still cannot be marked Missed before midnight.
 - Today shows a short message with a **Retry** button instead of asking for a pull-down refresh.
