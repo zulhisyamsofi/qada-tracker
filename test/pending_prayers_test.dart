@@ -46,7 +46,7 @@ void main() {
       expect(j.pendingPrayerCounts(today), <DateTime, int>{});
       expect(j.outstanding, 0);
       expect(
-        Journal.decode(j.export(), today).pendingPrayerCounts(today),
+        Journal.decode(j.export()).pendingPrayerCounts(today),
         j.pendingPrayerCounts(today),
       );
     },

@@ -16,13 +16,13 @@ Notifications are scheduled locally by Android, not remote push messages. Permis
 
 ## Android automatic backup
 
-When backup is turned on in the phone's settings, Android copies the journal to the user's own Google account, normally about once a day, and can restore it when the app is installed again or when a new phone is set up. The copy holds the same data as the journal: prayer records, settings, exemption intervals, and the saved place with its coordinates. Google documents it as end-to-end encrypted on Android 9 or later when the phone has a screen lock. The developer cannot read it. Alarm bookkeeping and the date of the last export are left out.
+When backup is turned on in the phone's settings, Android copies the journal to the user's own Google account, normally about once a day, and can restore it when the app is installed again or when a new phone is set up. The copy holds the same data as the journal: prayer records, settings, exemption intervals, the saved place with its coordinates, and the journal replaced by the last restore, if any. Google documents it as end-to-end encrypted on Android 9 or later when the phone has a screen lock. The developer cannot read it. Alarm bookkeeping and the date of the last export are left out.
 
 To stop these copies, turn off backup for the phone, or for Qada Tracker where the phone offers that choice, in Android settings. Existing copies are managed in the user's Google account. A direct transfer from an old phone to a new one can also include the journal.
 
 ## Export, deletion, and repository samples
 
-Manual backups are unencrypted JSON containing records and settings, including exemption intervals and saved place coordinates. The user chooses the destination with Android's document picker; choosing a cloud-backed destination is an explicit export outside the app. Restore validates the file and asks before replacing local records atomically.
+Manual backups are unencrypted JSON containing records and settings, including exemption intervals and saved place coordinates. The user chooses the destination with Android's document picker; choosing a cloud-backed destination is an explicit export outside the app. Restore validates the file and asks before replacing local records atomically. The replaced journal stays on the device as one safety copy until the next restore or until the app's data is removed.
 
 Uninstalling normally removes app-private data. Exported backups remain wherever the user saved them and must be deleted separately. If automatic backup was on, a copy can remain in the user's Google account and return when the app is reinstalled. No developer server holds a copy to delete or recover.
 

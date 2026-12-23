@@ -363,12 +363,26 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ),
                 const SizedBox(height: 16),
                 Text(tr(context, '$error')),
-                TextButton(
-                  onPressed: () {
-                    ref.invalidate(databaseProvider);
-                    ref.invalidate(journalProvider);
-                  },
-                  child: Text(tr(context, 'Retry')),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        ref.invalidate(databaseProvider);
+                        ref.invalidate(journalProvider);
+                      },
+                      child: Text(tr(context, 'Retry')),
+                    ),
+                    TextButton(
+                      onPressed: fileBusy ? null : saveStoredCopy,
+                      child: Text(tr(context, 'Save a copy')),
+                    ),
+                    TextButton(
+                      onPressed: fileBusy ? null : importBackup,
+                      child: Text(tr(context, 'Restore backup')),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1969,6 +1983,15 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             enabled: !fileBusy,
             onTap: importBackup,
           ),
+          if (ref.watch(safetyCopyProvider).asData?.value case final copy?)
+            SettingsItem(
+              title: 'Undo last restore',
+              icon: Icons.history_rounded,
+              description:
+                  'Bring back the journal replaced on ${DateFormat.yMMMd(j.language.name).add_jm().format(copy.savedAt)}.',
+              enabled: !fileBusy,
+              onTap: () => undoRestore(copy.journal),
+            ),
           if (homeWidget.supported)
             const SettingsItem(
               title: 'Automatic backup',
@@ -2031,20 +2054,56 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           );
       if (saved) {
         unawaited(ref.read(backupStatusProvider.notifier).exported());
+        notify('Backup exported. Keep it somewhere safe.');
       }
-      if (saved && mounted) {
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              persist: false,
-              duration: const Duration(seconds: 4),
-              content: Text(
-                tr(context, 'Backup exported. Keep it somewhere safe.'),
-              ),
-            ),
-          );
+    });
+    if (mounted) setState(() => fileBusy = false);
+  }
+
+  void notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 4),
+          content: Text(tr(context, message)),
+        ),
+      );
+  }
+
+  /// Saves the stored text as it is when the journal cannot be opened.
+  Future<void> saveStoredCopy() async {
+    if (fileBusy) return;
+    setState(() => fileBusy = true);
+    await act(() async {
+      final stored = await (await ref.read(
+        databaseProvider.future,
+      )).rawJournal();
+      if (stored == null) throw StateError('No stored journal was found.');
+      final saved = await ref
+          .read(backupFilesProvider)
+          .write('qada-recovery-${dateKey(today)}.json', stored);
+      if (saved) notify('Copy saved. Keep it somewhere safe.');
+    });
+    if (mounted) setState(() => fileBusy = false);
+  }
+
+  Future<void> undoRestore(Journal previous) async {
+    if (fileBusy) return;
+    setState(() => fileBusy = true);
+    await act(() async {
+      if (!await confirm(
+        'Undo last restore?',
+        'Bring back ${previous.records.length} recorded days and ${previous.replacements.length} replacement entries? The current journal is kept, so you can switch back.',
+        label: 'Bring back',
+      )) {
+        return;
       }
+      await controller.restore(previous);
+      if (mounted) setState(() => selectedDay = null);
+      notify('Previous journal is back.');
     });
     if (mounted) setState(() => fileBusy = false);
   }
@@ -2055,29 +2114,19 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     await act(() async {
       final contents = await ref.read(backupFilesProvider).read();
       if (contents == null) return;
-      final validated = Journal.decode(contents, ref.read(clockProvider)());
+      final validated = Journal.decode(contents);
       if (!mounted ||
           !await confirm(
             'Replace your journal?',
-            'Restore ${validated.records.length} recorded days and ${validated.replacements.length} replacement entries? All current records and settings will be replaced.',
+            'Restore ${validated.records.length} recorded days and ${validated.replacements.length} replacement entries? All current records and settings will be replaced. You can undo this in Settings.',
             label: 'Replace and restore',
           )) {
         return;
       }
       await controller.restore(validated);
       unawaited(ref.read(backupStatusProvider.notifier).remindLater());
-      if (mounted) {
-        setState(() => selectedDay = null);
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              persist: false,
-              duration: const Duration(seconds: 4),
-              content: Text(tr(context, 'Backup restored.')),
-            ),
-          );
-      }
+      if (mounted) setState(() => selectedDay = null);
+      notify('Backup restored.');
     });
     if (mounted) setState(() => fileBusy = false);
   }

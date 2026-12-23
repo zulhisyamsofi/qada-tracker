@@ -3,5 +3,4 @@
 <full-backup-content>
     <include domain="file" path="journal.sqlite" />
     <include domain="file" path="journal.sqlite-journal" />
-    <include domain="file" path="journal.sqlite-wal" />
 </full-backup-content>

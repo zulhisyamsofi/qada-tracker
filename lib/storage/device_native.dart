@@ -1,23 +1,13 @@
-import 'dart:io';
-import 'package:path/path.dart' as path;
-import 'package:path_provider/path_provider.dart';
+import 'package:flutter/services.dart';
 
-// Kept beside the journal but left out of Android's automatic backup, so a new
+// Kept outside the journal and left out of Android's automatic backup, so a new
 // phone never claims an export that this installation did not make.
-Future<File> _file() async => File(
-  path.join(
-    (await getApplicationSupportDirectory()).path,
-    'backup-status.json',
-  ),
-);
+const _channel = MethodChannel('qada_tracker/backup_status');
 
-Future<String?> readBackupStatus() async {
-  final file = await _file();
-  return await file.exists() ? file.readAsString() : null;
-}
+Future<String?> readBackupStatus() => _channel.invokeMethod<String>('read');
 
-Future<void> writeBackupStatus(String value) async =>
-    (await _file()).writeAsString(value, flush: true);
+Future<void> writeBackupStatus(String value) =>
+    _channel.invokeMethod<void>('write', value);
 
 /// Null means the platform does not evict app storage.
 Future<bool?> keepBrowserStorage() async => null;

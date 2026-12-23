@@ -5,11 +5,9 @@
     <cloud-backup>
         <include domain="file" path="journal.sqlite" />
         <include domain="file" path="journal.sqlite-journal" />
-        <include domain="file" path="journal.sqlite-wal" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="journal.sqlite" />
         <include domain="file" path="journal.sqlite-journal" />
-        <include domain="file" path="journal.sqlite-wal" />
     </device-transfer>
 </data-extraction-rules>

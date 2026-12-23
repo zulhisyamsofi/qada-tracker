@@ -72,9 +72,11 @@ void main() {
       'android/app/src/main/AndroidManifest.xml',
     ).readAsStringSync();
     expect(manifest, contains('android:allowBackup="true"'));
-    final database = RegExp(
-      r"'([\w-]+\.sqlite)'",
-    ).firstMatch(File('lib/storage/open_native.dart').readAsStringSync())![1]!;
+    final database = RegExp(r'File\(context\.filesDir, "([^"]+)"\)').firstMatch(
+      File(
+        'android/app/src/main/kotlin/com/personal/qada_tracker/JournalFile.kt',
+      ).readAsStringSync(),
+    )![1]!;
     for (final (file, sections) in [
       ('data_extraction_rules', 2),
       ('backup_rules', 1),

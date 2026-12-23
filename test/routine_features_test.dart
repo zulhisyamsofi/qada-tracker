@@ -33,7 +33,7 @@ void main() {
         ..remove('trackingPauses')
         ..remove('mutePrayerAlertsWhenExempt');
       (legacy['prayerTimes'] as Map).remove('notificationMask');
-      final j = Journal.decode(jsonEncode(legacy), now);
+      final j = Journal.decode(jsonEncode(legacy));
       expect(j.reminderEnabled, isTrue);
       expect(j.reminderMinutes, 1380);
       expect(j.prayerTimes.notificationMask, 31);
@@ -55,15 +55,12 @@ void main() {
           ).addPause(period(fromPrayer: 3, throughPrayer: 1)).setStatuses(now, {
             Prayer.subuh: PrayerStatus.exempt,
           }, now);
-      expect(
-        Journal.decode(original.export(), now).toJson(),
-        original.toJson(),
-      );
+      expect(Journal.decode(original.export()).toJson(), original.toJson());
       void invalid(void Function(Map<String, dynamic>) change) {
         final root = jsonDecode(original.export()) as Map<String, dynamic>;
         change(root);
         expect(
-          () => Journal.decode(jsonEncode(root), now),
+          () => Journal.decode(jsonEncode(root)),
           throwsA(anyOf(isA<FormatException>(), isA<StateError>())),
         );
       }
@@ -195,7 +192,7 @@ void main() {
       expect(j.records, isEmpty);
       expect(j.status(now, Prayer.subuh), PrayerStatus.unrecorded);
       expect(
-        Journal.decode(j.export(), now).trackingPauses.single.from,
+        Journal.decode(j.export()).trackingPauses.single.from,
         DateTime(2026, 11, 20),
       );
       final ongoing = j.addPause(period(id: 'ongoing', through: null));
