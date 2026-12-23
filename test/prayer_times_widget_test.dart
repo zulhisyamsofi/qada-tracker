@@ -263,7 +263,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Qada').last);
+      await tester.tap(find.byTooltip(RegExp('^Qada')).last);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('qada-page')), findsOneWidget);
       service.onOpenPrayerTimes!();

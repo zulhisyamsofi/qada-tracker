@@ -180,7 +180,7 @@ void main() {
         try {
           await t.pumpWidget(app(db));
           await t.pumpAndSettle();
-          await tap(find.text('History').last);
+          await tap(find.byTooltip(RegExp('^History')).last);
           expect(find.text('Missed prayer records'), findsNothing);
           final action = doneButton(Prayer.subuh, day);
           await t.scrollUntilVisible(
@@ -222,7 +222,7 @@ void main() {
       try {
         await t.pumpWidget(app(db));
         await t.pumpAndSettle();
-        await t.tap(find.text('History').last);
+        await t.tap(find.byTooltip(RegExp('^History')).last);
         await t.pumpAndSettle();
         final action = doneButton(Prayer.subuh, day);
         await t.scrollUntilVisible(

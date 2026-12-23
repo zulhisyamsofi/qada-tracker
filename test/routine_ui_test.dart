@@ -169,7 +169,7 @@ void main() {
         await capture(tester, 'tracking-management-active');
         Navigator.of(tester.element(find.byType(TrackingSettings))).pop();
         await tester.pumpAndSettle();
-        await tap(tester, find.text('Today').last);
+        await tap(tester, find.byTooltip(RegExp('^Today')).last);
         expect(find.text('1/1'), findsOneWidget);
         final zohor = doneButton(Prayer.zohor);
         expect(actionSelected(tester, zohor), isFalse);
@@ -198,7 +198,7 @@ void main() {
         expect(j.outstanding, 0);
         Navigator.of(tester.element(find.byType(TrackingSettings))).pop();
         await tester.pumpAndSettle();
-        await tap(tester, find.text('History').last);
+        await tap(tester, find.byTooltip(RegExp('^History')).last);
         expect(
           tester
               .widget<Badge>(find.byKey(const ValueKey('history-review-badge')))

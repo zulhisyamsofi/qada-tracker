@@ -155,7 +155,7 @@ void main() {
         try {
           await t.pumpWidget(app(db));
           await t.pumpAndSettle();
-          await tap(t, find.text('Qada').last);
+          await tap(t, find.byTooltip(RegExp('^Qada')).last);
           final title = find.text('Outstanding qada');
           expect(title, findsOneWidget);
           expect(
@@ -183,7 +183,7 @@ void main() {
             );
           }
           await capture(t, 'records-balances-${theme.name}');
-          await tap(t, find.text('History').last);
+          await tap(t, find.byTooltip(RegExp('^History')).last);
           final calendar = find.byType(HistoryCalendar);
           await scrollTo(t, calendar);
           expect(

@@ -35,7 +35,7 @@ void main() {
     await tester.tap(prayerActions().first);
     await tester.pumpAndSettle();
     expect(find.text('1 of 5 prayers recorded today'), findsOneWidget);
-    await tester.tap(find.text('History').last);
+    await tester.tap(find.byTooltip(RegExp('^History')).last);
     await tester.pumpAndSettle();
     final missed = missedButton(Prayer.subuh, DateTime(2026, 11, 12));
     await tester.scrollUntilVisible(
@@ -88,7 +88,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('0 of 5 prayers recorded today'), findsOneWidget);
-    await tester.tap(find.text('History').last);
+    await tester.tap(find.byTooltip(RegExp('^History')).last);
     await tester.pumpAndSettle();
     expect(
       (tester

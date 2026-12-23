@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import '../localization.dart';
 import '../model.dart';
 import 'app_theme.dart';
+import 'color_combinations.dart';
 import 'prayer_ring.dart';
-import 'review_indicators.dart';
 
 /// One prayer on one day, ready to draw in any of the mint themes.
 class PrayerItem {
@@ -956,133 +956,6 @@ class MintProgress extends StatelessWidget {
   }
 }
 
-/// Text-only destinations. History keeps its missed-prayer badge.
-class MintNavigationBar extends StatelessWidget {
-  const MintNavigationBar({
-    required this.selectedIndex,
-    required this.onSelected,
-    required this.destinationKeys,
-    required this.pendingPrayerCount,
-    super.key,
-  });
-  final int selectedIndex, pendingPrayerCount;
-  final ValueChanged<int> onSelected;
-  final List<GlobalKey> destinationKeys;
-  @override
-  Widget build(BuildContext context) {
-    final mint = MintPalette.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-      child: Row(
-        children: [
-          for (final (i, label) in const [
-            'Today',
-            'Qada',
-            'History',
-            'Settings',
-          ].indexed)
-            Expanded(child: _destination(context, mint, i, label)),
-        ],
-      ),
-    );
-  }
-
-  Widget _destination(
-    BuildContext context,
-    MintPalette mint,
-    int index,
-    String label,
-  ) {
-    final selected = index == selectedIndex;
-    final filled = selected && mint.cards;
-    final badge = index == 2 && pendingPrayerCount > 0;
-    final description = tr(
-      context,
-      badge
-          ? 'History, $pendingPrayerCount missed prayers awaiting qada'
-          : label,
-    );
-    return Semantics(
-      key: destinationKeys[index],
-      button: true,
-      selected: selected,
-      label: description,
-      onTap: () => onSelected(index),
-      child: ExcludeSemantics(
-        child: Tooltip(
-          message: description,
-          child: Material(
-            color: filled ? mint.fill : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onSelected(index),
-              child: SizedBox(
-                height: 56,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          tr(context, label),
-                          maxLines: 1,
-                          // One size for all four, so they shrink together.
-                          textScaler: MediaQuery.textScalerOf(
-                            context,
-                          ).clamp(maxScaleFactor: 1.15),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: filled ? mint.onFill : mint.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (selected && !mint.cards)
-                      Positioned(
-                        bottom: 5,
-                        child: Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: mint.ink,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    if (index == 2)
-                      PositionedDirectional(
-                        top: 4,
-                        end: 4,
-                        child: Badge(
-                          key: const ValueKey('history-review-badge'),
-                          isLabelVisible: badge,
-                          backgroundColor: reviewIndicatorColor(context),
-                          textColor: reviewIndicatorTextColor(context),
-                          label: Text(
-                            '$pendingPrayerCount',
-                            textScaler: MediaQuery.textScalerOf(
-                              context,
-                            ).clamp(maxScaleFactor: 1.3),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Theme choice with a small preview of each design.
 class StylePicker extends StatelessWidget {
   const StylePicker({required this.value, required this.onChanged, super.key});
@@ -1127,7 +1000,11 @@ class StylePicker extends StatelessWidget {
                   child: StylePreview(
                     style == AppStyle.original
                         ? null
-                        : MintPalette(style, brightness),
+                        : MintPalette(
+                            style,
+                            brightness,
+                            color: Tint.of(context).color,
+                          ),
                   ),
                 ),
               ),
@@ -1178,4 +1055,110 @@ class StylePicker extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Colour choice: each row shows its background, card, and main colours.
+class ColorPicker extends StatelessWidget {
+  const ColorPicker({required this.value, required this.onChanged, super.key});
+  final AppColor value;
+  final ValueChanged<AppColor> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        for (final MapEntry(key: color, value: set) in combinations.entries)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              button: true,
+              selected: color == value,
+              inMutuallyExclusiveGroup: true,
+              label: tr(context, set.label),
+              excludeSemantics: true,
+              onTap: () => onChanged(color),
+              child: InkWell(
+                key: ValueKey('app-color-${color.name}'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onChanged(color),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 50),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      width: color == value ? 2.5 : 1,
+                      color: color == value
+                          ? scheme.primary
+                          : scheme.outlineVariant,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _Dots(dark ? set.dark : set.light),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          tr(context, set.label),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: scheme.onSurface,
+                            fontWeight: color == value
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (color == value)
+                        Icon(
+                          Icons.check_rounded,
+                          size: 20,
+                          color: scheme.primary,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Dots extends StatelessWidget {
+  const _Dots(this.colors);
+  final Combination colors;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 62,
+    height: 26,
+    child: Stack(
+      children: [
+        for (final (i, color) in [
+          colors.background,
+          colors.soft,
+          colors.fill,
+        ].indexed)
+          PositionedDirectional(
+            start: i * 18,
+            child: Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }

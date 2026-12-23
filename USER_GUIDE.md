@@ -89,6 +89,8 @@ The database migrates from schema 1 to 2 by adding a separate calendar cache tab
 - **Ring:** the day's prayers and times on one large ring. Tap an unrecorded prayer to mark it done. Tap a recorded one to select it, then change it with Done or Missed.
 - **Original:** the design used up to v1.37.
 
+**Settings → Preferences → Colors** changes the color combination in every theme, in light and dark mode, and on the home-screen widget. Missed is always red.
+
 The screen descriptions in this guide were written for Original. In the other themes, Qada lists each missed date with **Made up**, which records its replacement directly, and Progress is at the bottom of History. Dark mode is in Settings only.
 
 In Original, use the sun/moon button beside Settings for a quick light/dark toggle, or **Settings → Dark mode**. The selection is saved across restarts and included in backups. The redundant Appearance dropdown is removed. Existing system-following preferences remain supported until you manually choose light or dark; backups retain all existing theme values.

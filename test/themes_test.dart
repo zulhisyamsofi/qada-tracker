@@ -8,7 +8,7 @@ import 'package:qada_tracker/controller.dart';
 import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/main.dart';
 import 'package:qada_tracker/model.dart';
-import 'package:qada_tracker/ui/glass.dart';
+import 'package:qada_tracker/ui/navigation_bar.dart';
 import 'package:qada_tracker/ui/mint_views.dart';
 import 'package:qada_tracker/ui/prayer_ring.dart';
 import 'support/prayer_times.dart';
@@ -147,10 +147,7 @@ void main() {
             'style-${style.name}-${theme.name}-${tab.toLowerCase()}',
           );
         }
-        expect(
-          find.byType(GlassNavigationBar),
-          style == AppStyle.original ? findsOneWidget : findsNothing,
-        );
+        expect(find.byType(AppNavigationBar), findsOneWidget);
         await close(tester, db);
       });
     }
