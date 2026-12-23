@@ -318,7 +318,7 @@ class PrayerHomeWidgetTest {
         assertEquals("performed", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, today, "asar"))
     }
 
-    @Test fun missingWrongPlaceWrongDateAndMalformedTimesCannotBypassWidgetGate() {
+    @Test fun missingWrongPlaceWrongDateAndMalformedTimesDoNotBlockTheWidget() {
         for (kind in listOf("missing", "place", "date", "malformed")) {
             save(journal())
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
@@ -330,13 +330,12 @@ class PrayerHomeWidgetTest {
                     "malformed" -> db.execSQL("UPDATE prayer_calendar SET document = '{bad' WHERE id = 1")
                 }
             }
-            val previous = PrayerWidgetStore.read(context)!!.toString()
-            assertEquals(kind, WidgetWriteResult.TIMES_UNAVAILABLE, PrayerWidgetStore.toggle(context, "subuh", today) { clock(hour = 23) })
-            assertEquals(previous, PrayerWidgetStore.read(context)!!.toString())
+            assertEquals(kind, WidgetWriteResult.SAVED, PrayerWidgetStore.toggle(context, "subuh", today) { clock(hour = 23) })
+            assertEquals(kind, "performed", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, today, "subuh"))
         }
     }
 
-    @Test fun clearingPerformedNeedsNoTimetableAndCannotBypassTheNextPerformedCheck() {
+    @Test fun clearingPerformedNeedsNoTimetableAndCannotBypassAKnownStartTime() {
         for (kind in listOf("early", "missing", "place")) {
             save(PrayerWidgetPolicy.perform(journal(), today, "subuh"))
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
@@ -352,9 +351,9 @@ class PrayerHomeWidgetTest {
             }
             assertEquals(WidgetWriteResult.CLEARED, PrayerWidgetStore.toggle(context, "subuh", today) { clock(hour = 0) })
             assertEquals("unrecorded", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, today, "subuh"))
-            assertEquals(if (kind == "early") WidgetWriteResult.NOT_STARTED else WidgetWriteResult.TIMES_UNAVAILABLE,
+            assertEquals(if (kind == "early") WidgetWriteResult.NOT_STARTED else WidgetWriteResult.SAVED,
                 PrayerWidgetStore.toggle(context, "subuh", today) { clock(hour = 0) })
-            assertEquals("unrecorded", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, today, "subuh"))
+            assertEquals(if (kind == "early") "unrecorded" else "performed", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, today, "subuh"))
         }
     }
 

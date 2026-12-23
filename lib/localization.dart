@@ -282,8 +282,8 @@ const malay = <String, String>{
   'Refresh times': 'Muat semula waktu',
   'Prayer-time place': 'Lokasi waktu solat',
   'Loading prayer times…': 'Memuatkan waktu solat…',
-  'Times unavailable · pull down to retry':
-      'Waktu tidak tersedia · tarik ke bawah untuk cuba lagi',
+  'Prayer times could not load. You can still mark your prayers.':
+      'Waktu solat tidak dapat dimuatkan. Anda masih boleh menandakan solat.',
   'Zone {value} · Times shown in {value}':
       'Zon {value} · Waktu dipaparkan dalam {value}',
   'Times appear beside each prayer on Today. Choose a Malaysian place or use your current location.':
@@ -401,12 +401,12 @@ const malay = <String, String>{
       "Waktu solat {value} masih berlangsung. Waktu {value} bermula pada {value} ({value}).",
   "The Subuh prayer window is still open. Sunrise (Syuruk) is at {value} ({value}).":
       "Waktu solat Subuh masih berlangsung. Syuruk pada {value} ({value}).",
-  "Prayer times for {value} in {value} are unavailable. Refresh before marking {value} missed.":
-      "Waktu solat bagi {value} di {value} tidak tersedia. Muat semula sebelum menandakan {value} tertinggal.",
+  "The {value} prayer window is still open. You can mark it missed once {value} starts tomorrow.":
+      "Waktu solat {value} masih berlangsung. Anda boleh menandakan tertinggal apabila {value} bermula esok.",
+  "{value} starts at {value} ({value}). You cannot mark it missed yet.":
+      "Waktu {value} bermula pada {value} ({value}). Anda belum boleh menandakan tertinggal.",
   "{value} starts at {value} ({value}). You can mark it performed then.":
       "Waktu {value} bermula pada {value} ({value}). Anda boleh menandakan ditunaikan selepas itu.",
-  "Refresh today’s prayer times for {value} before marking {value} performed.":
-      "Muat semula waktu solat hari ini untuk {value} sebelum menandakan {value} ditunaikan.",
   "Choose a quantity between 1 and {value}.":
       "Pilih bilangan antara 1 hingga {value}.",
   "{value} – {value}\n\nUnrecorded prayers on these dates will be exempt. Existing performed and missed records will stay unchanged. Exempt prayers do not add qada or require review.":

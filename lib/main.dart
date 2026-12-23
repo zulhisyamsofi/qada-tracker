@@ -688,15 +688,30 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       if (!valid && required > 0)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Text(
-            tr(
-              context,
-              data.isLoading
-                  ? 'Loading prayer times…'
-                  : 'Times unavailable · pull down to retry',
-            ),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          child: data.isLoading
+              ? Text(
+                  tr(context, 'Loading prayer times…'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr(
+                          context,
+                          'Prayer times could not load. You can still mark your prayers.',
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    TextButton(
+                      key: const ValueKey('retry-prayer-times'),
+                      onPressed: () =>
+                          ref.read(prayerTimesProvider.notifier).refresh(),
+                      child: Text(tr(context, 'Retry')),
+                    ),
+                  ],
+                ),
         ),
     ];
     if (MintPalette.of(context) != null) {

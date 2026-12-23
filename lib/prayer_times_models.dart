@@ -168,9 +168,9 @@ class PrayerCalendar {
   List<PrayerTime> today(DateTime now) =>
       entries.where((e) => e.date == dateAt(now)).toList();
   DateTime get until => entries.last.at;
+  bool coversToday(DateTime now) => today(now).length == 5;
   bool fresh(DateTime now) =>
-      today(now).length == 5 &&
-      until.isAfter(now.add(const Duration(days: 14)));
+      coversToday(now) && until.isAfter(now.add(const Duration(days: 14)));
   Map<String, dynamic> toJson() => {
     'version': 1,
     'sourceKey': sourceKey,

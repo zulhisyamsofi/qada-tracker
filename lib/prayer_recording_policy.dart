@@ -6,6 +6,9 @@ import 'prayer_times_models.dart';
 
 /// A dated journal uses the phone's calendar day. Timetable entries use that
 /// same date key, and their absolute instants are compared with the clock.
+///
+/// The timetable can only reject a mark it proves is too early. When it is
+/// missing (service down, offline, new place), the user's own word is accepted.
 abstract final class PrayerRecordingPolicy {
   static PrayerTime? timeFor(
     PrayerCalendar? calendar,
@@ -37,13 +40,7 @@ abstract final class PrayerRecordingPolicy {
           before.status(now, prayer) != PrayerStatus.performed;
       if (!newLinkedCompletion && !newPerformed) continue;
       final time = timeFor(calendar, after.prayerTimes.place.key, now, prayer);
-      if (time == null) {
-        throw StateError(
-          'Refresh today’s prayer times for ${after.prayerTimes.place.label} '
-          'before marking ${prayer.label} performed.',
-        );
-      }
-      if (now.isBefore(time.at)) {
+      if (time != null && now.isBefore(time.at)) {
         throw StateError(
           '${prayer.label} starts at ${formatPrayerTime(time.time)} (${calendar!.timezone}). '
           'You can mark it performed then.',
@@ -97,18 +94,22 @@ abstract final class PrayerRecordingPolicy {
     }
     final cutoff = isSubuh ? sunrise : next?.at;
     if (cutoff == null) {
-      // The Malaysian timetable is only cached for a limited range. A past
-      // cutoff date that has ended in Malaysia (UTC+8) is safe to backfill.
-      final endOfDate = DateTime.utc(
-        cutoffDay.year,
-        cutoffDay.month,
-        cutoffDay.day + 1,
-      ).subtract(const Duration(hours: 8));
-      if (cutoffDay.isBefore(dayOnly(now)) && !now.isBefore(endOfDate)) return;
-      throw StateError(
-        'Prayer times for ${dateKey(cutoffDay)} in ${place.label} are unavailable. '
-        'Refresh before marking ${prayer.label} missed.',
-      );
+      // Isyak lasts past midnight, so today's cannot be missed yet.
+      if (cutoffDay.isAfter(dayOnly(now))) {
+        throw StateError(
+          'The ${prayer.label} prayer window is still open. '
+          'You can mark it missed once ${nextPrayer.label} starts tomorrow.',
+        );
+      }
+      // The prayer's own start may be known even when its end is not.
+      final start = timeFor(calendar, place.key, day, prayer);
+      if (start != null && now.isBefore(start.at)) {
+        throw StateError(
+          '${prayer.label} starts at ${formatPrayerTime(start.time)} (${calendar!.timezone}). '
+          'You cannot mark it missed yet.',
+        );
+      }
+      return;
     }
     if (now.isBefore(cutoff)) {
       if (isSubuh) {

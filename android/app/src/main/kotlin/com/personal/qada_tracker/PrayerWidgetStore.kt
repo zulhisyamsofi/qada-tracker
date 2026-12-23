@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
 
-internal enum class WidgetWriteResult { SAVED, CLEARED, STALE_DAY, BALANCE_CONFLICT, UNAVAILABLE, NOT_STARTED, TIMES_UNAVAILABLE, EXEMPT }
+internal enum class WidgetWriteResult { SAVED, CLEARED, STALE_DAY, BALANCE_CONFLICT, UNAVAILABLE, NOT_STARTED, EXEMPT }
 
 internal object PrayerWidgetStore {
     private fun database(context: Context, writable: Boolean): SQLiteDatabase? {
@@ -43,12 +43,13 @@ internal object PrayerWidgetStore {
                 if (!clearing) {
                     // Check the saved source and dated timetable under the same
                     // write lock as the journal. No network or Flutter is needed.
+                    // It only rejects a tap it proves is early: without a
+                    // matching timetable the tap is accepted, as in the app.
                     val calendar = try { PrayerTimeStore.calendar(db) } catch (_: Exception) { null }
                     val key = root.optJSONObject("prayerTimes")?.optJSONObject("place")?.optString("key")
                     val times = calendar?.entries?.filter { it.date == date }
-                    if (calendar == null || key != calendar.key || times?.size != 5) return WidgetWriteResult.TIMES_UNAVAILABLE
-                    val time = times.firstOrNull { it.prayer == prayer } ?: return WidgetWriteResult.TIMES_UNAVAILABLE
-                    if (now.timeInMillis < time.at) return WidgetWriteResult.NOT_STARTED
+                    val time = if (key == calendar?.key && times?.size == 5) times.firstOrNull { it.prayer == prayer } else null
+                    if (time != null && now.timeInMillis < time.at) return WidgetWriteResult.NOT_STARTED
                 }
                 val next = try { PrayerWidgetPolicy.toggle(root, date, prayer) }
                     catch (_: WidgetBalanceConflict) { return WidgetWriteResult.BALANCE_CONFLICT }

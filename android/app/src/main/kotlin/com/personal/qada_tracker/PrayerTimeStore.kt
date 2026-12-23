@@ -18,10 +18,11 @@ internal data class PrayerTimeConfig(val key: String, val label: String, val lat
     }
 }
 internal data class SavedPrayerCalendar(val key: String, val timezone: String, val fetchedAt: Long, val entries: List<PrayerSlot>, val zone: String = "") {
-    fun fresh(now: Long): Boolean {
+    fun coversToday(now: Long): Boolean {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone(timezone) }.format(Date(now))
-        return entries.count { it.date == today } == 5 && entries.last().at > now + 14 * 24 * 60 * 60 * 1000L
+        return entries.count { it.date == today } == 5
     }
+    fun fresh(now: Long): Boolean = coversToday(now) && entries.last().at > now + 14 * 24 * 60 * 60 * 1000L
     fun json(): JSONObject = JSONObject().put("version", 1).put("sourceKey", key).put("timezone", timezone).put("fetchedAt", fetchedAt).put("zone", zone)
         .put("entries", JSONArray().apply {
             entries.forEach { slot ->
