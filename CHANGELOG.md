@@ -2,6 +2,12 @@
 
 Each version tag identifies one feature edition.
 
+## Unreleased — Safer record backups
+
+- **Android automatic backup:** when backup is on in the phone's settings, Android saves the journal to your Google account and can restore it after a reinstall or on a new phone.
+- **Export reminder:** Today suggests exporting a backup after two weeks of tracking, then 30 days after each export. **Later** hides it for two weeks. Settings shows the date of the last export.
+- **Web app:** asks the browser to keep your records, and shows the answer in Settings.
+
 ## v1.38.2 — Prayer time outages no longer block marking
 
 - When today's prayer times cannot load, Done and Missed still work in the app, and the home-screen widget still marks prayers performed. Start times are checked again as soon as times are available. Isyak still cannot be marked Missed before midnight.

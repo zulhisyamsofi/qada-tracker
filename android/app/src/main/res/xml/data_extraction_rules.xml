@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Only the journal leaves the device: alarm bookkeeping
+     and the export reminder describe one installation. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="journal.sqlite" />
+        <include domain="file" path="journal.sqlite-journal" />
+        <include domain="file" path="journal.sqlite-wal" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="journal.sqlite" />
+        <include domain="file" path="journal.sqlite-journal" />
+        <include domain="file" path="journal.sqlite-wal" />
+    </device-transfer>
+</data-extraction-rules>
