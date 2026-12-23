@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'backup.dart';
+import 'last_export.dart';
 import 'controller.dart';
 import 'model.dart';
 import 'reminders.dart';
@@ -279,6 +280,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final data = ref.watch(journalProvider);
     final pendingCounts =
         data.asData?.value.pendingPrayerCounts(today) ?? <DateTime, int>{};
+    // Ask the browser to keep the records as soon as there are some.
+    if (data.asData?.value.records.isNotEmpty ?? false) {
+      ref.watch(browserStorageKeptProvider);
+    }
     if (data.hasValue && !walkthroughChecked) {
       walkthroughChecked = true;
       if (!data.requireValue.walkthroughSeen) {
@@ -1917,7 +1922,11 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           SettingsItem(
             title: 'Export backup',
             icon: Icons.file_upload_outlined,
-            description: 'Save a copy of your journal and settings.',
+            description: switch (ref.watch(lastExportProvider).asData?.value) {
+              final exported? =>
+                'Last exported ${DateFormat('d MMM yyyy', Localizations.localeOf(context).languageCode).format(exported)}',
+              null => 'Save a copy of your journal and settings.',
+            },
             enabled: !fileBusy,
             onTap: exportBackup,
           ),
@@ -1937,6 +1946,23 @@ class _JournalHomeState extends ConsumerState<JournalHome>
               enabled: !fileBusy,
               onTap: () => undoRestore(copy.journal),
             ),
+          if (homeWidget.supported)
+            const SettingsItem(
+              title: 'Automatic backup',
+              icon: Icons.cloud_done_outlined,
+              description:
+                  'When phone backup is on, Android saves your records to your Google account and can restore them after a reinstall.',
+            ),
+          if (j.records.isNotEmpty)
+            if (ref.watch(browserStorageKeptProvider).asData?.value
+                case final kept?)
+              SettingsItem(
+                title: 'Records in this browser',
+                icon: Icons.storage_rounded,
+                description: kept
+                    ? 'This browser keeps your records until you clear its data.'
+                    : 'This browser may clear your records if you do not open the app for a while. Export a backup regularly.',
+              ),
         ],
       ),
       SettingsGroup(
@@ -1980,7 +2006,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             'qada-backup-${dateKey(today)}.json',
             ref.read(journalProvider).requireValue.export(),
           );
-      if (saved) notify('Backup exported. Keep it somewhere safe.');
+      if (saved) {
+        unawaited(ref.read(lastExportProvider.notifier).exported());
+        notify('Backup exported. Keep it somewhere safe.');
+      }
     });
     if (mounted) setState(() => fileBusy = false);
   }

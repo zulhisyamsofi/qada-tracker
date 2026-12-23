@@ -52,6 +52,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qada_tracker/last_export").setMethodCallHandler { call, result ->
+            val prefs = getSharedPreferences("last_export", Context.MODE_PRIVATE)
+            when (call.method) {
+                "read" -> result.success(prefs.getString("date", null))
+                "write" -> { prefs.edit().putString("date", call.arguments as String).apply(); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
         val filter = IntentFilter(PrayerHomeWidget.JOURNAL_CHANGED)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(widgetReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         else {
