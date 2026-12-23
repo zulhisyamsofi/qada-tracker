@@ -8,8 +8,8 @@ import 'package:qada_tracker/controller.dart';
 import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/main.dart';
 import 'package:qada_tracker/model.dart';
+import 'package:qada_tracker/ui/appearance.dart';
 import 'package:qada_tracker/ui/navigation_bar.dart';
-import 'package:qada_tracker/ui/mint_views.dart';
 import 'package:qada_tracker/ui/prayer_ring.dart';
 import 'support/prayer_times.dart';
 import 'theme_ui_test.dart' show capture, captureKey, fonts;
@@ -94,6 +94,11 @@ Future<void> close(WidgetTester tester, JournalDatabase db) async {
 
 Future<void> openTab(WidgetTester tester, String tab) async {
   await tester.tap(find.byTooltip(RegExp('^$tab')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openAppearance(WidgetTester tester) async {
+  await tester.tap(find.text('Appearance'));
   await tester.pumpAndSettle();
 }
 
@@ -363,6 +368,7 @@ void main() {
   ) async {
     final db = await open(tester, seed(AppStyle.mintGrid));
     await openTab(tester, 'Settings');
+    await openAppearance(tester);
     for (final style in [
       AppStyle.original,
       AppStyle.ring,
@@ -376,7 +382,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect((await db.load(now)).style, style);
-      expect(find.byType(StylePicker), findsOneWidget);
+      expect(find.byType(AppearancePicker), findsOneWidget);
     }
     // Changing the theme leaves the records alone.
     expect((await db.load(now)).export(), seed(AppStyle.mintGrid).export());

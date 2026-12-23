@@ -82,14 +82,14 @@ The database migrates from schema 1 to 2 by adding a separate calendar cache tab
 
 ## Appearance (v1.3)
 
-**Settings → Preferences → Theme** changes the design of every screen and the home-screen widget. Themes are separate from light and dark mode, and each works in both:
+**Settings → Preferences → Appearance** opens the theme and color choices. **Theme** changes the design of every screen and the home-screen widget. Themes are separate from light and dark mode, and each works in both:
 
 - **Mint grid** (default): five large prayer rows on Today, rounded cards elsewhere.
 - **Grid:** a ring of the day's prayers above simple rows.
 - **Ring:** the day's prayers and times on one large ring. Tap an unrecorded prayer to mark it done. Tap a recorded one to select it, then change it with Done or Missed.
 - **Original:** the design used up to v1.37.
 
-**Settings → Preferences → Colors** changes the color combination in every theme, in light and dark mode, and on the home-screen widget. Missed is always red.
+**Colors** in the same place changes the color combination in every theme, in light and dark mode, and on the home-screen widget. Missed is always red.
 
 The screen descriptions in this guide were written for Original. In the other themes, Qada lists each missed date with **Made up**, which records its replacement directly, and Progress is at the bottom of History. Dark mode is in Settings only.
 

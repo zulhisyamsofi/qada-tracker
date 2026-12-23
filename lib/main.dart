@@ -15,6 +15,7 @@ import 'tracking_settings.dart';
 import 'prayer_times_page.dart';
 import 'prayer_times_controller.dart';
 import 'ui/app_theme.dart';
+import 'ui/appearance.dart';
 import 'ui/color_combinations.dart';
 import 'ui/glass.dart';
 import 'home_widget.dart';
@@ -798,6 +799,28 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .85,
         child: const TrackingSettings(),
+      ),
+    ),
+  );
+
+  Future<void> appearanceSettings() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Consumer(
+        builder: (context, ref, _) {
+          final j = ref.watch(journalProvider).value;
+          if (j == null) return const SizedBox();
+          return AppearancePicker(
+            style: j.style,
+            color: j.color,
+            onStyle: (style) =>
+                act(() => controller.change((j) => j.copy(style: style))),
+            onColor: (color) =>
+                act(() => controller.change((j) => j.copy(color: color))),
+          );
+        },
       ),
     ),
   );
@@ -1840,22 +1863,11 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             ),
           ),
           SettingsItem(
-            title: 'Theme',
+            title: 'Appearance',
             icon: Icons.palette_outlined,
-            control: StylePicker(
-              value: j.style,
-              onChanged: (style) =>
-                  act(() => controller.change((j) => j.copy(style: style))),
-            ),
-          ),
-          SettingsItem(
-            title: 'Colors',
-            icon: Icons.color_lens_outlined,
-            control: ColorPicker(
-              value: j.color,
-              onChanged: (color) =>
-                  act(() => controller.change((j) => j.copy(color: color))),
-            ),
+            description:
+                '${tr(context, styleLabels[j.style]!)} · ${tr(context, combinations[j.color]!.label)}',
+            onTap: appearanceSettings,
           ),
           SwitchListTile(
             key: const ValueKey('dark-mode-setting'),

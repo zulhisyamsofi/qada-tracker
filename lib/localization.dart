@@ -532,6 +532,7 @@ const malay = <String, String>{
   "Tap the gear for language, appearance, the home-screen widget, and the Notifications group, including a daily check-in at your chosen time if any required prayer is still unrecorded.":
       "Tekan ikon tetapan untuk bahasa, paparan, widget dan pemberitahuan, termasuk peringatan harian pada waktu pilihan jika ada solat wajib belum direkod.",
   ', all five prayers completed': ', kelima-lima solat selesai',
+  'Appearance': 'Penampilan',
   'Theme': 'Tema',
   'Colors': 'Warna',
   'Mint and forest': 'Pudina dan hijau hutan',
