@@ -973,9 +973,16 @@ class MintNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: mint.background,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: mint.line),
+      ),
       child: Row(
+        spacing: 5,
         children: [
           for (final (i, label) in GlassNavigationBar.labels.indexed)
             Expanded(child: _destination(context, mint, i, label)),
@@ -991,7 +998,6 @@ class MintNavigationBar extends StatelessWidget {
     String label,
   ) {
     final selected = index == selectedIndex;
-    final filled = selected && mint.cards;
     final icon = Icon(
       selected
           ? GlassNavigationBar.selectedIcons[index]
@@ -1016,25 +1022,18 @@ class MintNavigationBar extends StatelessWidget {
         child: Tooltip(
           message: description,
           child: Material(
-            color: filled ? mint.fill : Colors.transparent,
+            color: selected ? mint.fill : mint.soft,
             borderRadius: BorderRadius.circular(18),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => onSelected(index),
               child: SizedBox(
-                height: 60,
+                height: 56,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 52,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        // Grid and Ring mark the open tab behind its icon.
-                        color: selected && !mint.cards ? mint.fill : null,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                    SizedBox(
+                      height: 26,
                       child: index == 2
                           ? Badge(
                               key: const ValueKey('history-review-badge'),
@@ -1069,7 +1068,7 @@ class MintNavigationBar extends StatelessWidget {
                             fontWeight: selected
                                 ? FontWeight.w800
                                 : FontWeight.w600,
-                            color: filled ? mint.onFill : mint.ink,
+                            color: selected ? mint.onFill : mint.ink,
                           ),
                         ),
                       ),

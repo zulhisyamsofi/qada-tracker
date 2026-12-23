@@ -2,13 +2,15 @@
 
 Each version tag identifies one feature edition.
 
-## v1.40.1 — Color choices and navigation icons
+## v1.40.2 — Color choices and navigation icons
 
 **Settings → Preferences → Colors** offers nine combinations: Mint and forest, White and mint, White and blue, Blue and yellow, Teal and mango, Green and lime, Navy and pink, Plum and lilac, and Charcoal and sand. The two white ones have an off-white background with softly colored cards. Each works with all four themes in light and dark mode. The choice is saved with the journal and included in backups, and existing installations keep mint. Missed stays red in every combination.
 
 The home-screen widget follows the colors. With Original, combinations other than mint use the flat widget look.
 
-The navigation bar in Mint grid, Grid, and Ring now has the same icons as Original, and the missed-prayer count sits on the History icon.
+The navigation bar in Mint grid, Grid, and Ring now has the same icons as Original, and the missed-prayer count sits on the History icon. The bar is inset with rounded corners and a thin border, and in every theme the unselected buttons have a slight background.
+
+Mint grid no longer shows the small progress ring beside the date.
 
 ## v1.39.0 — Safer records
 

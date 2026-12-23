@@ -271,7 +271,7 @@ class _RingPainter extends CustomPainter {
   bool shouldRebuildSemantics(_RingPainter oldDelegate) => true;
 }
 
-/// Small ring used beside the date and in Ring's calendar.
+/// Small ring used in Ring's calendar.
 class MiniRing extends StatelessWidget {
   const MiniRing({
     required this.colors,

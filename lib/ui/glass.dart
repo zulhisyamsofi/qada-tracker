@@ -312,7 +312,9 @@ class GlassNavigationBar extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: index == selectedIndex
                               ? accent
-                              : Colors.transparent,
+                              : theme.colorScheme.onSurface.withValues(
+                                  alpha: .06,
+                                ),
                           borderRadius: BorderRadius.circular(31),
                           border: Border.all(
                             color: index == selectedIndex

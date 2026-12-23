@@ -136,7 +136,7 @@ void main() {
         expect(find.byType(AppWalkthrough), findsNothing);
         saved = await db.load(now);
         expect(saved.walkthroughSeen, isTrue);
-        expect(find.text('0/5'), findsOneWidget);
+        expect(find.text('Subuh'), findsOneWidget);
       } finally {
         await tester.pumpWidget(const SizedBox());
         await db.close();

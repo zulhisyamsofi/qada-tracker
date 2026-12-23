@@ -22,7 +22,6 @@ import 'prayer_time_format.dart';
 import 'walkthrough.dart';
 import 'ui/history_calendar.dart';
 import 'ui/mint_views.dart';
-import 'ui/prayer_ring.dart';
 import 'ui/settings_group.dart';
 
 void main() {
@@ -428,6 +427,8 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 frosted: true,
                 radius: 36,
                 margin: EdgeInsets.zero,
+                borderColor: Theme.of(context).colorScheme.outline,
+                borderWidth: 1,
                 child: GlassNavigationBar(
                   selectedIndex: tab,
                   destinationKeys: navigationKeys,
@@ -464,14 +465,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       ),
       _ => null,
     };
-    final required = j?.requiredPrayers(today) ?? const <Prayer>[];
-    final done = required
-        .where(
-          (p) =>
-              j!.status(today, p) == PrayerStatus.performed ||
-              j.replacementFor(today, p) != null,
-        )
-        .length;
     return AppBar(
       toolbarHeight: scaler.scale(mint.cards ? 56 : 40) + 28,
       titleSpacing: 20,
@@ -508,34 +501,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ],
               ),
             ),
-            if (weekday && required.isNotEmpty)
-              Semantics(
-                label: tr(
-                  context,
-                  '$done of ${required.length} required prayers performed',
-                ),
-                child: ExcludeSemantics(
-                  child: MiniRing(
-                    size: 60,
-                    colors: [
-                      for (final p in Prayer.values)
-                        prayerColor(
-                          mint,
-                          j!.status(today, p),
-                          j.replacementFor(today, p) != null,
-                        ),
-                    ],
-                    child: Text(
-                      '$done/${required.length}',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: mint.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             if (aside != null) ...[
               const SizedBox(width: 12),
               Expanded(
