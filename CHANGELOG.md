@@ -2,6 +2,13 @@
 
 Each version tag identifies one feature edition.
 
+## Unreleased — Prayer time outages no longer block marking
+
+- When today's prayer times cannot load, Done and Missed still work in the app, and the home-screen widget still marks prayers performed. Start times are checked again as soon as times are available. Isyak still cannot be marked Missed before midnight.
+- Today shows a short message with a **Retry** button instead of asking for a pull-down refresh.
+- Today's times now load even when the service has no timetable yet for the next month, such as January during December. A short outage is retried once.
+- Saved times appear immediately while a refresh is running, and a shorter download cannot replace a saved timetable that reaches further.
+
 ## v1.38.0 — Mint grid redesign and themes
 
 A new design, Mint grid, is the default on new and existing installations. **Settings → Preferences → Theme** switches between Mint grid, Grid, Ring, and Original, which keeps the previous look. The choice is saved with the journal and included in backups. Older backups still restore, and use Mint grid.

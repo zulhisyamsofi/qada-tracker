@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:drift/native.dart';
@@ -16,9 +17,11 @@ class FakeTimesApi extends PrayerTimesApi {
   FakeTimesApi() : super(MockClient((_) async => http.Response('', 500)));
   int requests = 0;
   bool fail = false;
+  Completer<void>? gate;
   @override
   Future<PrayerCalendar> fetch(PrayerPlace place, DateTime now) async {
     requests++;
+    await gate?.future;
     if (fail) throw const FormatException('offline');
     return PrayerTimesApi.parseMonths(
       [
@@ -121,6 +124,40 @@ void main() {
       }
     },
   );
+  test('saved times show while a slow refresh is still running', () async {
+    // Within 14 days of the end of the saved month, so a refresh is due.
+    final late = DateTime.utc(2026, 11, 25, 5);
+    await container.read(prayerTimesProvider.future);
+    final slow = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWith((ref) async => db),
+        clockProvider.overrideWithValue(() => late),
+        prayerTimesApiProvider.overrideWithValue(api),
+      ],
+    );
+    api.gate = Completer<void>();
+    final shown = Completer<PrayerTimesData>();
+    final listener = slow.listen(prayerTimesProvider, (_, next) {
+      final value = next.asData?.value;
+      if (value != null && !shown.isCompleted) shown.complete(value);
+    });
+    try {
+      final data = await shown.future.timeout(const Duration(seconds: 5));
+      expect(data.refreshing, isTrue);
+      expect(data.calendar.coversToday(late), isTrue);
+      api.fail = true;
+      api.gate!.complete();
+      await slow.pump();
+      await Future<void>.delayed(Duration.zero);
+      final settled = slow.read(prayerTimesProvider).requireValue;
+      expect(settled.refreshing, isFalse);
+      expect(settled.warning, isNotNull);
+    } finally {
+      api.gate = null;
+      listener.close();
+      slow.dispose();
+    }
+  });
   test('fresh cache avoids another API request', () async {
     await container.read(prayerTimesProvider.future);
     container.invalidate(prayerTimesProvider);

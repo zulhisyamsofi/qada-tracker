@@ -59,7 +59,6 @@ class PrayerHomeWidget : AppWidgetProvider() {
                             WidgetWriteResult.UNAVAILABLE -> "Tidak dapat disimpan. Buka Qada Tracker dan cuba lagi."
                             WidgetWriteResult.NOT_STARTED -> "Waktu $label belum bermula. Semak waktunya di Hari Ini."
                             WidgetWriteResult.EXEMPT -> "$label dikecualikan. Buka aplikasi untuk mengubahnya."
-                            WidgetWriteResult.TIMES_UNAVAILABLE -> "Muat semula waktu solat hari ini dalam aplikasi dahulu."
                         } else when (result) {
                             WidgetWriteResult.SAVED -> "$label recorded for today"
                             WidgetWriteResult.CLEARED -> "$label returned to unrecorded"
@@ -68,7 +67,6 @@ class PrayerHomeWidget : AppWidgetProvider() {
                             WidgetWriteResult.UNAVAILABLE -> "Could not save. Open Qada Tracker and try again."
                             WidgetWriteResult.NOT_STARTED -> "$label hasn't started yet. Check Today for its time."
                             WidgetWriteResult.EXEMPT -> "$label is exempt. Open the app to change this."
-                            WidgetWriteResult.TIMES_UNAVAILABLE -> "Refresh today's prayer times in the app first."
                         }
                         Handler(Looper.getMainLooper()).post { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
                         refreshAll(context)

@@ -12,9 +12,9 @@ Today now shows the five prayer labels with parenthesized times. The compact loc
 
 ## Recording rules
 
-- New performed and missed marks for today require the selected place's complete saved timetable for that journal date. Before the prayer starts, Done/Missed actions show a floating error message, including its start time and timezone, and leave the record unchanged. The control stays tappable to explain the restriction. At the exact start instant it is allowed without reopening the app.
+- New performed and missed marks for today are checked against the selected place's saved timetable for that journal date. Before the prayer starts, Done/Missed actions show a floating error message, including its start time and timezone, and leave the record unchanged. The control stays tappable to explain the restriction. At the exact start instant it is allowed without reopening the app.
 - The home-screen widget enforces the same restriction with a short Android toast. It rechecks at the actual write time rather than trusting the launcher's older view.
-- A valid matching saved timetable works offline, even if refreshing the download fails. Missing, incomplete, malformed, wrong-place, or wrong-date data cannot grant permission for a new performed or missed mark today. Refresh or correct the place first. The app shows `--:--` until a matching time is available.
+- A valid matching saved timetable works offline, even if refreshing the download fails. Missing, incomplete, malformed, wrong-place, or wrong-date data is never used to check a mark. In that case the mark is accepted, because an outage must not stop someone from recording a prayer. The app shows `--:--` and a **Retry** button until a matching time is available. Isyak still cannot be marked missed before midnight, since its window lasts until the next Subuh.
 - Existing performed records stay saved, including records from earlier versions. Clearing a mark, past-day corrections, and replacements for earlier dates remain available; unrecorded never silently becomes missed. Explicit backup restores preserve confirmed records and still validate the full journal and qada balances.
 - Journal dates remain phone-local calendar dates. Each displayed time is selected by that exact date key, not the timetable timezone's possibly different current date. Start instants are compared with the clock in UTC-equivalent time, not by comparing displayed hours.
 
@@ -30,4 +30,4 @@ Tests cover before/start/after boundaries (including the native millisecond boun
 
 The full Flutter, native policy/widget, analysis, and APK checks are recorded in [VALIDATION.md](../VALIDATION.md). Native widget tests use Robolectric; real phone placement, notification delivery, and device-clock/Doze behavior remain unverified in this cloud environment.
 
-On a phone, verify the selected locality/zone, try a future prayer from both Today and the widget, then try it again after its real start. Check a saved day's times offline and confirm that changing place while offline requests a refresh rather than using the previous location. Preserve your real prayer records while checking corrections.
+On a phone, verify the selected locality/zone, try a future prayer from both Today and the widget, then try it again after its real start. Check a saved day's times offline and confirm that changing place while offline shows `--:--` and **Retry**, not the previous location's times, and that prayers can still be marked. Preserve your real prayer records while checking corrections.

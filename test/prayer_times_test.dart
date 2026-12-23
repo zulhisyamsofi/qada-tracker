@@ -49,13 +49,13 @@ void main() {
           if (request.url.path.contains('/gps/')) {
             return http.Response(jsonEncode(fixture()), 200);
           }
-          return http.Response('service unavailable', 503);
+          return http.Response('not published', 404);
         }),
       );
-      await expectLater(
-        api.fetch(malaysiaPlaces.first, now),
-        throwsFormatException,
-      );
+      // Only the current month is essential.
+      final result = await api.fetch(malaysiaPlaces.first, now);
+      expect(result.entries.length, 150);
+      expect(result.coversToday(now), isTrue);
       expect(requests.first.path, '/v2/solat/gps/3.139/101.6869');
       expect(
         requests
@@ -75,6 +75,56 @@ void main() {
       );
     },
   );
+  test('today still loads late in the month without the next month', () async {
+    final late = DateTime.utc(2026, 11, 29, 2);
+    final api = PrayerTimesApi(
+      MockClient(
+        (request) async => request.url.path.contains('/gps/')
+            ? http.Response(jsonEncode(fixture()), 200)
+            : http.Response('{"zone":"WLY01","prayers":[]}', 200),
+      ),
+    );
+    final result = await api.fetch(malaysiaPlaces.first, late);
+    expect(result.coversToday(late), isTrue);
+    expect(result.fresh(late), isFalse);
+  });
+  test('a brief outage is retried once, then reported', () async {
+    for (final recovers in [true, false]) {
+      var attempts = 0;
+      final api = PrayerTimesApi(
+        MockClient((request) async {
+          if (!request.url.path.contains('/gps/')) {
+            return http.Response('', 404);
+          }
+          attempts++;
+          if (attempts == 1) throw http.ClientException('connection reset');
+          return recovers
+              ? http.Response(jsonEncode(fixture()), 200)
+              : http.Response('', 503);
+        }),
+        retryDelay: Duration.zero,
+      );
+      final request = api.fetch(malaysiaPlaces.first, now);
+      if (recovers) {
+        expect((await request).coversToday(now), isTrue);
+      } else {
+        await expectLater(request, throwsFormatException);
+      }
+      expect(attempts, 2);
+    }
+  });
+  test('the month requested follows the date in Malaysia', () async {
+    final requests = <Uri>[];
+    final api = PrayerTimesApi(
+      MockClient((request) async {
+        requests.add(request.url);
+        return http.Response(jsonEncode(fixture()), 200);
+      }),
+    );
+    // 1 November, 2 AM in Malaysia, is still October in UTC.
+    await api.fetch(malaysiaPlaces.first, DateTime.utc(2026, 10, 31, 18));
+    expect(requests.first.queryParameters['month'], '11');
+  });
   test('rejects missing, duplicate, malformed or mismatched-date API data', () {
     void bad(void Function(Map<String, dynamic>) edit) {
       final response = fixture();
