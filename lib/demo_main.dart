@@ -4,7 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'backup_status.dart';
+import 'last_export.dart';
 import 'controller.dart';
 import 'database.dart';
 import 'main.dart' show QadaApp;
@@ -89,11 +89,10 @@ void main() {
   runApp(const DemoBootstrap());
 }
 
-class DemoBackupStatusStore extends BackupStatusStore {
-  const DemoBackupStatusStore();
+class DemoLastExportStore extends LastExportStore {
+  const DemoLastExportStore();
   @override
-  Future<String?> read() async =>
-      BackupStatus(remindAfter: DateTime(2100)).encode();
+  Future<String?> read() async => null;
   @override
   Future<void> write(String value) async {}
 }
@@ -138,8 +137,8 @@ class _DemoBootstrapState extends State<DemoBootstrap> {
           databaseProvider.overrideWith((ref) async => snapshot.requireData),
           clockProvider.overrideWithValue(() => demoNow),
           // The demo shares its browser origin with the real app.
-          backupStatusStoreProvider.overrideWithValue(
-            const DemoBackupStatusStore(),
+          lastExportStoreProvider.overrideWithValue(
+            const DemoLastExportStore(),
           ),
           browserStorageKeptProvider.overrideWith((ref) async => null),
           prayerTimesApiProvider.overrideWith((ref) {

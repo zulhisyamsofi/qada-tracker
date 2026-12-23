@@ -47,12 +47,6 @@ const malay = <String, String>{
   "Preferences": "Pilihan",
   "Prayer & tracking": "Solat & rekod",
   "Backups": "Sandaran",
-  "Export a backup so you do not lose your records.":
-      "Eksport sandaran supaya rekod anda tidak hilang.",
-  "Your last exported backup is over a month old.":
-      "Sandaran terakhir yang dieksport sudah lebih sebulan.",
-  "Export": "Eksport",
-  "Later": "Nanti",
   "Last exported {value}": "Terakhir dieksport pada {value}",
   "Automatic backup": "Sandaran automatik",
   "When phone backup is on, Android saves your records to your Google account and can restore them after a reinstall.":

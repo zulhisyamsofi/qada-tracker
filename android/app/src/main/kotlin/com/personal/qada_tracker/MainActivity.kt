@@ -52,11 +52,11 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qada_tracker/backup_status").setMethodCallHandler { call, result ->
-            val prefs = getSharedPreferences("backup_status", Context.MODE_PRIVATE)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qada_tracker/last_export").setMethodCallHandler { call, result ->
+            val prefs = getSharedPreferences("last_export", Context.MODE_PRIVATE)
             when (call.method) {
-                "read" -> result.success(prefs.getString("status", null))
-                "write" -> { prefs.edit().putString("status", call.arguments as String).apply(); result.success(null) }
+                "read" -> result.success(prefs.getString("date", null))
+                "write" -> { prefs.edit().putString("date", call.arguments as String).apply(); result.success(null) }
                 else -> result.notImplemented()
             }
         }

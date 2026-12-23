@@ -9,7 +9,7 @@ Each version tag identifies one feature edition.
 - **Rescue options:** if the journal cannot be opened, the error screen offers **Save a copy** and **Restore backup** next to **Retry**. A damaged database file is no longer deleted automatically.
 - **Undo last restore:** restoring a backup keeps the journal it replaces. **Settings → Backups → Undo last restore** brings it back, and switches again if needed.
 - **Android automatic backup:** when backup is on in the phone's settings, Android saves the journal to your Google account and can restore it after a reinstall or on a new phone.
-- **Export reminder:** Today suggests exporting a backup after two weeks of tracking, then 30 days after each export. **Later** hides it for two weeks. Settings shows the date of the last export.
+- **Last export:** Settings shows the date of the last exported backup.
 - **Web app:** asks the browser to keep your records, and shows the answer in Settings.
 
 ## v1.38.2 — Prayer time outages no longer block marking

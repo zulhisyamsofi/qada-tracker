@@ -132,7 +132,7 @@ The development-only universal debug APK is generated at `build/app/outputs/flut
 There are two ways to get records back:
 
 - **Automatic backup (Android):** when backup is on in the phone's settings, Android copies the journal to your Google account about once a day while the phone is idle and on Wi-Fi. It can restore the journal when you reinstall the app or set up a new phone with the same account. The copy can be a day or more old, and Android does not tell the app whether it succeeded.
-- **Export backup (Android and web):** saves a file you control. It is the only way to move between Android and the web app. Today shows a reminder after the first two weeks of tracking, and again 30 days after the last export. **Later** hides it for two weeks. **Settings → Backups** shows the date of the last export.
+- **Export backup (Android and web):** saves a file you control. It is the only way to move between Android and the web app. The web app has no automatic backup, so export there regularly. **Settings → Backups** shows the date of the last export.
 
 The web app also asks the browser to keep your records. **Settings → Backups → Records in this browser** shows whether it agreed. Clearing the site's data still removes them.
 

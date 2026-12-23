@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'backup.dart';
-import 'backup_status.dart';
+import 'last_export.dart';
 import 'controller.dart';
 import 'model.dart';
 import 'reminders.dart';
@@ -702,9 +702,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             ],
           ),
         ),
-      if (ref.watch(backupStatusProvider).asData?.value case final status?
-          when status.due(j, ref.read(clockProvider)()))
-        backupReminder(status),
       if (!valid && required > 0)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -842,45 +839,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           ],
         ),
       ),
-    );
-  }
-
-  Widget backupReminder(BackupStatus status) {
-    final message = Text(
-      tr(
-        context,
-        status.lastExport == null
-            ? 'Export a backup so you do not lose your records.'
-            : 'Your last exported backup is over a month old.',
-      ),
-      style: Theme.of(context).textTheme.bodySmall,
-    );
-    final buttons = [
-      TextButton(
-        onPressed: fileBusy ? null : exportBackup,
-        child: Text(tr(context, 'Export')),
-      ),
-      TextButton(
-        onPressed: () => ref.read(backupStatusProvider.notifier).remindLater(),
-        child: Text(tr(context, 'Later')),
-      ),
-    ];
-    // Keep to one line where the text still has room beside the buttons.
-    final wide =
-        MediaQuery.sizeOf(context).width >=
-        MediaQuery.textScalerOf(context).scale(380);
-    return Padding(
-      key: const ValueKey('backup-reminder'),
-      padding: const EdgeInsets.only(bottom: 10),
-      child: wide
-          ? Row(
-              spacing: 8,
-              children: [
-                Expanded(child: message),
-                ...buttons,
-              ],
-            )
-          : Wrap(spacing: 8, runSpacing: 6, children: [message, ...buttons]),
     );
   }
 
@@ -1964,11 +1922,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           SettingsItem(
             title: 'Export backup',
             icon: Icons.file_upload_outlined,
-            description: switch (ref
-                .watch(backupStatusProvider)
-                .asData
-                ?.value
-                .lastExport) {
+            description: switch (ref.watch(lastExportProvider).asData?.value) {
               final exported? =>
                 'Last exported ${DateFormat('d MMM yyyy', Localizations.localeOf(context).languageCode).format(exported)}',
               null => 'Save a copy of your journal and settings.',
@@ -2053,7 +2007,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             ref.read(journalProvider).requireValue.export(),
           );
       if (saved) {
-        unawaited(ref.read(backupStatusProvider.notifier).exported());
+        unawaited(ref.read(lastExportProvider.notifier).exported());
         notify('Backup exported. Keep it somewhere safe.');
       }
     });
@@ -2124,7 +2078,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         return;
       }
       await controller.restore(validated);
-      unawaited(ref.read(backupStatusProvider.notifier).remindLater());
       if (mounted) setState(() => selectedDay = null);
       notify('Backup restored.');
     });

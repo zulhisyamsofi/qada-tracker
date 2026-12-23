@@ -1,6 +1,6 @@
 import 'dart:js_interop';
 
-const _statusKey = 'qada-tracker-personal-backup-status';
+const _lastExportKey = 'qada-tracker-personal-last-export';
 
 @JS('localStorage')
 external _LocalStorage get _localStorage;
@@ -18,11 +18,11 @@ extension type _StorageManager(JSObject _) implements JSObject {
   external JSPromise<JSBoolean> persist();
 }
 
-Future<String?> readBackupStatus() async =>
-    _localStorage.getItem(_statusKey.toJS)?.toDart;
+Future<String?> readLastExport() async =>
+    _localStorage.getItem(_lastExportKey.toJS)?.toDart;
 
-Future<void> writeBackupStatus(String value) async =>
-    _localStorage.setItem(_statusKey.toJS, value.toJS);
+Future<void> writeLastExport(String value) async =>
+    _localStorage.setItem(_lastExportKey.toJS, value.toJS);
 
 /// Asks the browser not to evict this site's records. Some browsers ask the
 /// person; others decide from how the site is used and may answer differently
