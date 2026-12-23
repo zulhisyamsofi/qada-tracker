@@ -110,7 +110,7 @@ class _MarkButton extends StatelessWidget {
               )
             : Icon(
                 done ? Icons.check_rounded : Icons.close_rounded,
-                size: 28,
+                size: quiet ? 22 : 28,
                 color: selected || !quiet
                     ? foreground
                     : mint.ink.withValues(alpha: contrast ? 1 : .6),
@@ -121,8 +121,13 @@ class _MarkButton extends StatelessWidget {
 }
 
 class _ColumnLabels extends StatelessWidget {
-  const _ColumnLabels({required this.width, required this.gap, this.end = 0});
-  final double width, gap, end;
+  const _ColumnLabels({
+    required this.width,
+    required this.gap,
+    this.end = 0,
+    this.size = 14,
+  });
+  final double width, gap, end, size;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Padding(
@@ -139,7 +144,7 @@ class _ColumnLabels extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   tr(context, label),
-                  style: const TextStyle(fontSize: 14),
+                  style: TextStyle(fontSize: size),
                 ),
               ),
             ),
@@ -151,9 +156,14 @@ class _ColumnLabels extends StatelessWidget {
 }
 
 class _NameAndTime extends StatelessWidget {
-  const _NameAndTime(this.item, {required this.size, required this.spacing});
+  const _NameAndTime(
+    this.item, {
+    required this.size,
+    required this.spacing,
+    this.time = 14.5,
+  });
   final PrayerItem item;
-  final double size, spacing;
+  final double size, spacing, time;
   @override
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context)!;
@@ -185,7 +195,7 @@ class _NameAndTime extends StatelessWidget {
             Text(
               [item.time ?? '--:--', ?note].join(' · '),
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: time,
                 fontWeight: item.missed ? FontWeight.w700 : FontWeight.w400,
                 color: item.missed ? mint.missed : mint.muted,
               ),
@@ -246,15 +256,16 @@ class _MintTodayState extends State<MintToday> {
   }
 
   List<Widget> mintGrid(MintPalette mint, double height) {
-    final row = math.max(72.0, (height - 24 - 60 - 40) / 5);
+    // Rows stop growing on tall phones, so spare height stays empty.
+    final row = ((height - 24 - 56 - 50) / 5).clamp(66.0, 82.0);
     return [
-      const _ColumnLabels(width: 66, gap: 8, end: 9),
+      const _ColumnLabels(width: 54, gap: 8, end: 12, size: 12.5),
       for (final item in widget.items)
         Container(
           key: item.prayer == Prayer.subuh ? widget.targetKey : null,
           height: row,
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(9),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.fromLTRB(18, 9, 12, 9),
           decoration: BoxDecoration(
             color: mint.soft,
             borderRadius: BorderRadius.circular(22),
@@ -265,14 +276,15 @@ class _MintTodayState extends State<MintToday> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(width: 9),
-              Expanded(child: _NameAndTime(item, size: 37, spacing: .045)),
+              Expanded(
+                child: _NameAndTime(item, size: 22, spacing: .025, time: 13.5),
+              ),
               const SizedBox(width: 8),
               for (final done in [true, false]) ...[
                 if (!done) const SizedBox(width: 8),
                 SizedBox(
-                  width: 66,
-                  child: _MarkButton(item, done: done, radius: 15, quiet: true),
+                  width: 54,
+                  child: _MarkButton(item, done: done, radius: 14, quiet: true),
                 ),
               ],
             ],
@@ -284,7 +296,7 @@ class _MintTodayState extends State<MintToday> {
         style: OutlinedButton.styleFrom(
           foregroundColor: mint.ink,
           backgroundColor: Colors.transparent,
-          minimumSize: const Size(48, 52),
+          minimumSize: const Size(48, 48),
           side: BorderSide(color: mint.line, width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -302,10 +314,10 @@ class _MintTodayState extends State<MintToday> {
                       ? '1 prayer to make up'
                       : '${widget.outstanding} prayers to make up',
                 ),
-                style: const TextStyle(fontSize: 15),
+                style: const TextStyle(fontSize: 13.5),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 24),
+            const Icon(Icons.chevron_right_rounded, size: 22),
           ],
         ),
       ),
@@ -468,7 +480,7 @@ class _MintTodayState extends State<MintToday> {
   @override
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context)!;
-    final side = mint.cards ? 14.0 : 20.0;
+    const side = 20.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final height =
@@ -534,10 +546,10 @@ class _MintQadaState extends State<MintQada> {
 
   Widget total(MintPalette mint, int outstanding, int madeUp) => Container(
     margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
     decoration: BoxDecoration(
       color: mint.fill,
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(22),
     ),
     child: Row(
       children: [
@@ -548,20 +560,20 @@ class _MintQadaState extends State<MintQada> {
               '$outstanding',
               key: const ValueKey('qada-total'),
               style: TextStyle(
-                fontSize: 92,
+                fontSize: 56,
                 height: 1,
                 fontWeight: FontWeight.w800,
-                letterSpacing: -6,
+                letterSpacing: -2.5,
                 color: mint.onFill,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 22),
+        const SizedBox(width: 18),
         Expanded(
           child: Text(
             '${tr(context, 'to make up')}\n${tr(context, '$madeUp made up')}',
-            style: TextStyle(fontSize: 17, height: 1.4, color: mint.onFill),
+            style: TextStyle(fontSize: 14.5, height: 1.4, color: mint.onFill),
           ),
         ),
       ],
@@ -655,7 +667,7 @@ class _MintQadaState extends State<MintQada> {
             key: ValueKey('qada-balance-${p.name}'),
             onTap: () => choose(p),
             child: SizedBox(
-              height: 66,
+              height: mint.cards ? 58 : 66,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: FittedBox(
@@ -666,7 +678,7 @@ class _MintQadaState extends State<MintQada> {
                       Text(
                         '${widget.balances[p]}',
                         style: TextStyle(
-                          fontSize: 26,
+                          fontSize: mint.cards ? 21 : 26,
                           height: 1.15,
                           fontWeight: FontWeight.w800,
                           color: color,
@@ -675,7 +687,7 @@ class _MintQadaState extends State<MintQada> {
                       Text(
                         p.label,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: mint.cards ? 12 : 13,
                           fontWeight: FontWeight.w600,
                           color: color,
                         ),
@@ -752,7 +764,7 @@ class _MintQadaState extends State<MintQada> {
                   day.year == dates.first.year ? 'EEEE d MMMM' : 'd MMMM y',
                   Localizations.localeOf(context).languageCode,
                 ).format(day),
-                style: const TextStyle(fontSize: 15.5),
+                style: TextStyle(fontSize: mint.cards ? 14 : 15.5),
               ),
               action: OutlinedButton(
                 key: ValueKey('made-up-${dateKey(day)}-${prayer.name}'),
@@ -813,8 +825,8 @@ class MintRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context)!;
     return Container(
-      constraints: const BoxConstraints(minHeight: 62),
-      margin: EdgeInsets.only(bottom: mint.cards ? 6 : 0),
+      constraints: BoxConstraints(minHeight: mint.cards ? 58 : 62),
+      margin: EdgeInsets.only(bottom: mint.cards ? 8 : 0),
       padding: mint.cards
           ? const EdgeInsetsDirectional.fromSTEB(16, 7, 9, 7)
           : const EdgeInsets.symmetric(vertical: 7),
@@ -846,12 +858,15 @@ class MintDayRow extends StatelessWidget {
       children: [
         Text(
           item.prayer.label,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            fontSize: mint.cards ? 15.5 : 17,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         Text(
           tr(context, item.stateLabel),
           style: TextStyle(
-            fontSize: 14,
+            fontSize: mint.cards ? 12.5 : 14,
             fontWeight: item.missed ? FontWeight.w700 : FontWeight.w400,
             color: item.missed ? mint.missed : mint.muted,
           ),
@@ -864,7 +879,7 @@ class MintDayRow extends StatelessWidget {
         for (final done in [true, false]) ...[
           if (!done) const SizedBox(width: 6),
           SizedBox(
-            width: 76,
+            width: mint.cards ? 70 : 76,
             height: 48,
             child: _MarkButton(item, done: done, radius: radius, text: true),
           ),
@@ -972,7 +987,12 @@ class MintNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context)!;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+      padding: EdgeInsets.fromLTRB(
+        mint.cards ? 20 : 14,
+        4,
+        mint.cards ? 20 : 14,
+        8,
+      ),
       child: Row(
         children: [
           for (final (i, label) in const [
@@ -1018,7 +1038,7 @@ class MintNavigationBar extends StatelessWidget {
             child: InkWell(
               onTap: () => onSelected(index),
               child: SizedBox(
-                height: 56,
+                height: mint.cards ? 48 : 56,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -1034,7 +1054,7 @@ class MintNavigationBar extends StatelessWidget {
                             context,
                           ).clamp(maxScaleFactor: 1.15),
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: mint.cards ? 13.5 : 15,
                             fontWeight: selected
                                 ? FontWeight.w800
                                 : FontWeight.w600,

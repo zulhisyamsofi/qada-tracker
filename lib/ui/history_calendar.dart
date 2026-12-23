@@ -228,7 +228,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
     final number = Text(
       '${date.day}',
       style: TextStyle(
-        fontSize: mint.cards ? 16 : 13,
+        fontSize: mint.cards ? 14 : 13,
         fontWeight: enabled ? FontWeight.w700 : FontWeight.w400,
         color: !enabled
             ? mint.muted.withValues(alpha: .7)
@@ -257,7 +257,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
           key: ValueKey('history-date-${dateKey(date)}'),
           onTap: onTap,
           child: SizedBox(
-            height: mint.cards ? 52 : 46,
+            height: mint.cards ? 48 : 46,
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,

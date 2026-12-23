@@ -426,7 +426,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final locale = Localizations.localeOf(context).languageCode;
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     final muted = TextStyle(
-      fontSize: 15,
+      fontSize: mint.cards ? 13.5 : 15,
       fontWeight: FontWeight.w400,
       color: mint.muted,
       letterSpacing: 0,
@@ -450,8 +450,8 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         )
         .length;
     return AppBar(
-      toolbarHeight: scaler.scale(mint.cards ? 56 : 40) + 28,
-      titleSpacing: 20,
+      toolbarHeight: scaler.scale(mint.cards ? 48 : 40) + 28,
+      titleSpacing: mint.cards ? 24 : 20,
       title: MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: scaler),
         child: Row(
@@ -469,10 +469,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                           : tr(context, titles[tab]),
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: mint.cards ? 34 : 28,
+                        fontSize: mint.cards ? 26 : 28,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: mint.cards ? -1.3 : -.6,
+                        letterSpacing: -.6,
                         color: mint.ink,
                       ),
                     ),
@@ -493,7 +493,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ),
                 child: ExcludeSemantics(
                   child: MiniRing(
-                    size: 60,
+                    size: 48,
                     colors: [
                       for (final p in Prayer.values)
                         prayerColor(
@@ -505,7 +505,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                     child: Text(
                       '$done/${required.length}',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: mint.ink,
                       ),
@@ -1251,12 +1251,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final mint = MintPalette.of(context);
     return mint == null
         ? const EdgeInsets.all(20)
-        : EdgeInsets.fromLTRB(
-            mint.cards ? 14 : 20,
-            0,
-            mint.cards ? 14 : 20,
-            20,
-          );
+        : const EdgeInsets.fromLTRB(20, 0, 20, 20);
   }
 
   Widget qadaPage(Journal j) => ListView(

@@ -2,6 +2,10 @@
 
 Each version tag identifies one feature edition.
 
+## v1.38.1 — Calmer Mint grid sizes
+
+Mint grid uses smaller text and buttons and wider side margins on every screen, closer in scale to Original. Prayer rows on Today no longer stretch to fill tall phones. Buttons keep a touch area of at least 48 × 48. Other themes are unchanged.
+
 ## v1.38.0 — Mint grid redesign and themes
 
 A new design, Mint grid, is the default on new and existing installations. **Settings → Preferences → Theme** switches between Mint grid, Grid, Ring, and Original, which keeps the previous look. The choice is saved with the journal and included in backups. Older backups still restore, and use Mint grid.
