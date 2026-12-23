@@ -4,10 +4,17 @@ import 'package:geolocator/geolocator.dart';
 import 'prayer_times_models.dart';
 
 class PrayerTimesApi {
-  PrayerTimesApi(this.client);
+  PrayerTimesApi(this.client, {this.retryDelay = const Duration(seconds: 1)});
   final http.Client client;
+  final Duration retryDelay;
+
+  /// Only the current month is essential. The service may not have published
+  /// the next month yet (notably January during December), so a missing or
+  /// invalid adjacent month must not discard today's times.
   Future<PrayerCalendar> fetch(PrayerPlace place, DateTime now) async {
-    final anchor = DateTime.utc(now.toUtc().year, now.toUtc().month);
+    // The timetable follows Malaysian dates (UTC+8), also at a month boundary.
+    final malaysia = now.toUtc().add(const Duration(hours: 8));
+    final anchor = DateTime.utc(malaysia.year, malaysia.month);
     final current = await _get(
       Uri.https(
         'api.waktusolat.app',
@@ -21,19 +28,60 @@ class PrayerTimesApi {
     }
     final adjacent = await Future.wait([
       for (final offset in [-1, 1])
-        _month(zone, DateTime.utc(anchor.year, anchor.month + offset)),
+        _optionalMonth(
+          current,
+          zone,
+          DateTime.utc(anchor.year, anchor.month + offset),
+          place,
+          now,
+        ),
     ]);
-    return parseMonths([current, ...adjacent], place, now);
+    return parseMonths([current, ...adjacent.nonNulls], place, now);
+  }
+
+  Future<Map<String, dynamic>?> _optionalMonth(
+    Map<String, dynamic> current,
+    String zone,
+    DateTime month,
+    PrayerPlace place,
+    DateTime now,
+  ) async {
+    try {
+      final result = await _month(zone, month);
+      parseMonths([current, result], place, now);
+      return result;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<Map<String, dynamic>> _get(Uri uri) async {
-    final response = await client.get(uri).timeout(const Duration(seconds: 20));
+    var response = await _attempt(uri);
+    // One more try for a brief outage. A timeout has already waited long enough.
+    if (response == null ||
+        response.statusCode == 429 ||
+        response.statusCode >= 500) {
+      await Future<void>.delayed(retryDelay);
+      response = await _attempt(uri);
+    }
+    if (response == null) {
+      throw const FormatException('Could not reach the prayer time service.');
+    }
     if (response.statusCode != 200) {
       throw const FormatException(
         'Prayer time service is unavailable for this place.',
       );
     }
     return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  /// Null means the connection failed.
+  Future<http.Response?> _attempt(Uri uri) async {
+    try {
+      return await client.get(uri).timeout(const Duration(seconds: 20));
+    } on http.ClientException {
+      return null;
+    }
   }
 
   Future<Map<String, dynamic>> _month(String zone, DateTime month) => _get(
@@ -102,9 +150,9 @@ class PrayerTimesApi {
       'fetchedAt': now.millisecondsSinceEpoch,
       'entries': entries,
     });
-    if (!calendar.fresh(now)) {
+    if (!calendar.coversToday(now)) {
       throw const FormatException(
-        'API calendar does not cover current and upcoming prayers.',
+        'API calendar does not cover current prayers.',
       );
     }
     return calendar;

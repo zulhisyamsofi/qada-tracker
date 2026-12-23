@@ -131,74 +131,75 @@ void main() {
       );
     },
   );
-  test('missing, wrong-place and wrong-date timetables cannot permit a mark', () {
-    final wrong = PrayerCalendar(
-      sourceKey: malaysiaPlaces.last.key,
-      timezone: 'UTC',
-      fetchedAt: day,
-      entries: calendar.entries,
-    );
-    final old = PrayerCalendar(
-      sourceKey: calendar.sourceKey,
-      timezone: 'UTC',
-      fetchedAt: day,
-      entries: calendar.entries.where((e) => e.date != dateKey(day)).toList(),
-    );
-    for (final saved in [null, wrong, old]) {
-      for (final status in [PrayerStatus.performed, PrayerStatus.missed]) {
-        final next = journal.setStatuses(day, {Prayer.asar: status}, day);
-        expect(
-          () => PrayerRecordingPolicy.validate(
+  test(
+    'missing, wrong-place and wrong-date timetables do not block a mark',
+    () {
+      final wrong = PrayerCalendar(
+        sourceKey: malaysiaPlaces.last.key,
+        timezone: 'UTC',
+        fetchedAt: day,
+        entries: calendar.entries,
+      );
+      final old = PrayerCalendar(
+        sourceKey: calendar.sourceKey,
+        timezone: 'UTC',
+        fetchedAt: day,
+        entries: calendar.entries.where((e) => e.date != dateKey(day)).toList(),
+      );
+      for (final saved in [null, wrong, old]) {
+        for (final status in [PrayerStatus.performed, PrayerStatus.missed]) {
+          PrayerRecordingPolicy.validate(
             journal,
-            next,
+            journal.setStatuses(day, {Prayer.asar: status}, day),
             saved,
-            DateTime.utc(2026, 11, 13, 23),
-          ),
-          throwsA(
-            isA<StateError>().having(
-              (e) => e.message,
-              'message',
-              contains(
-                status == PrayerStatus.performed
-                    ? 'Refresh today’s prayer times'
-                    : 'Prayer times for 2026-11-13 in Kuala Lumpur are unavailable',
-              ),
-            ),
-          ),
-        );
+            DateTime(2026, 11, 13, 17),
+          );
+        }
       }
-    }
-  });
-  test('yesterday’s Isyak still needs today’s Subuh timetable', () {
-    final yesterday = DateTime(2026, 11, 12);
-    final afterMidnight = DateTime.utc(2026, 11, 13, 1);
-    final missed = journal.setStatuses(yesterday, {
+    },
+  );
+  test('Isyak cannot be missed on its own day, even without a timetable', () {
+    final evening = DateTime(2026, 11, 13, 23);
+    final missed = journal.setStatuses(day, {
       Prayer.isyak: PrayerStatus.missed,
-    }, afterMidnight);
-    final yesterdayOnly = PrayerCalendar(
-      sourceKey: calendar.sourceKey,
-      timezone: calendar.timezone,
-      fetchedAt: calendar.fetchedAt,
-      entries: calendar.entries
-          .where((e) => e.date == dateKey(yesterday))
-          .toList(),
-    );
+    }, evening);
     expect(
-      () => PrayerRecordingPolicy.validate(
-        journal,
-        missed,
-        yesterdayOnly,
-        afterMidnight,
-      ),
+      () => PrayerRecordingPolicy.validate(journal, missed, null, evening),
       throwsA(
         isA<StateError>().having(
           (e) => e.message,
           'message',
-          contains(
-            'Prayer times for 2026-11-13 in Kuala Lumpur are unavailable',
-          ),
+          'The Isyak prayer window is still open. '
+              'You can mark it missed once Subuh starts tomorrow.',
         ),
       ),
+    );
+    PrayerRecordingPolicy.validate(
+      journal,
+      missed,
+      null,
+      DateTime(2026, 11, 14, 7),
+    );
+  });
+  test('a known start still blocks an early miss when sunrise is unknown', () {
+    // sampleCalendar has no sunrise, like timetables saved by older versions.
+    final missed = journal.setStatuses(day, {
+      Prayer.subuh: PrayerStatus.missed,
+    }, day);
+    expect(
+      () => PrayerRecordingPolicy.validate(
+        journal,
+        missed,
+        calendar,
+        DateTime.utc(2026, 11, 13, 4),
+      ),
+      throwsStateError,
+    );
+    PrayerRecordingPolicy.validate(
+      journal,
+      missed,
+      calendar,
+      DateTime.utc(2026, 11, 13, 8),
     );
   });
   test(
@@ -312,17 +313,16 @@ void main() {
             prayerTimes: j.prayerTimes.copy(place: malaysiaPlaces.last),
           ),
         );
-        await expectLater(
-          c.statuses(day, {Prayer.subuh: PrayerStatus.performed}),
-          throwsStateError,
-        );
+        // The new place has no saved times, so the old place's do not apply.
+        await c.statuses(day, {Prayer.isyak: PrayerStatus.performed});
         await c.statuses(DateTime(2026, 11, 12), {
           Prayer.isyak: PrayerStatus.performed,
         });
         await db.customStatement('DELETE FROM prayer_calendar');
-        await expectLater(
-          c.statuses(day, {Prayer.zohor: PrayerStatus.performed}),
-          throwsStateError,
+        await c.statuses(day, {Prayer.zohor: PrayerStatus.performed});
+        expect(
+          (await db.load(now)).status(day, Prayer.zohor),
+          PrayerStatus.performed,
         );
         // Explicitly confirmed restore keeps historical confirmations intact.
         final restore = journal.setStatuses(day, {

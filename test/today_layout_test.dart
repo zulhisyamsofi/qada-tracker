@@ -209,37 +209,48 @@ void main() {
     },
   );
 
-  testWidgets(
-    'offline retry remains available and missing times still block prayer marking',
-    (tester) async {
-      viewport(tester, const Size(320, 640));
-      final db = JournalDatabase(NativeDatabase.memory());
-      final api = FakeTimesApi()..fail = true;
-      await db.save(Journal(startDate: dayOnly(now)));
-      try {
-        await tester.pumpWidget(app(db, api: api));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Times unavailable · pull down to retry'),
-          findsOneWidget,
-        );
-        await tester.ensureVisible(prayerCheckbox(Prayer.subuh));
-        await tester.pumpAndSettle();
-        await tester.tap(prayerCheckbox(Prayer.subuh));
-        await tester.pumpAndSettle();
-        expect(
-          (await db.load(now)).status(now, Prayer.subuh),
-          PrayerStatus.unrecorded,
-        );
-        expect(find.byType(SnackBar), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      } finally {
-        await tester.pumpWidget(const SizedBox());
-        await db.close();
-        api.client.close();
-      }
-    },
-  );
+  testWidgets('missing prayer times do not block marking and can be retried', (
+    tester,
+  ) async {
+    viewport(tester, const Size(320, 640));
+    final db = JournalDatabase(NativeDatabase.memory());
+    final api = FakeTimesApi()..fail = true;
+    await db.save(Journal(startDate: dayOnly(now)));
+    try {
+      await tester.pumpWidget(app(db, api: api));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Prayer times could not load. You can still mark your prayers.',
+        ),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(prayerCheckbox(Prayer.subuh));
+      await tester.pumpAndSettle();
+      await tester.tap(prayerCheckbox(Prayer.subuh));
+      await tester.pumpAndSettle();
+      expect(
+        (await db.load(now)).status(now, Prayer.subuh),
+        PrayerStatus.performed,
+      );
+      expect(find.byType(SnackBar), findsNothing);
+      api.fail = false;
+      final retry = find.byKey(const ValueKey('retry-prayer-times'));
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+      expect(
+        (await db.load(now)).status(now, Prayer.subuh),
+        PrayerStatus.performed,
+      );
+      expect(tester.takeException(), isNull);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await db.close();
+      api.client.close();
+    }
+  });
 
   testWidgets(
     'large text keeps every prayer reachable through scrolling without shrinking touch targets',

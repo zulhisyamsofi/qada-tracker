@@ -58,8 +58,25 @@ class PrayerTimesController extends AsyncNotifier<PrayerTimesData> {
         cached.today(now).any((time) => time.sunriseAt != null)) {
       return PrayerTimesData(cached);
     }
+    final usable = cached != null && cached.coversToday(now) ? cached : null;
+    if (!force &&
+        usable != null &&
+        ref.mounted &&
+        ref.read(journalProvider).requireValue.prayerTimes.place.key ==
+            settings.place.key) {
+      // A slow or unreachable service must not hide times that are saved.
+      state = AsyncData(PrayerTimesData(usable, refreshing: true));
+    }
     try {
       final calendar = await api.fetch(settings.place, now);
+      // The next month may be missing from this response. Do not let it
+      // shorten a saved timetable that reaches further.
+      if (usable != null &&
+          usable.zone == calendar.zone &&
+          usable.today(now).any((time) => time.sunriseAt != null) &&
+          usable.until.isAfter(calendar.until)) {
+        return PrayerTimesData(usable);
+      }
       if (await db.saveCalendar(calendar, now)) {
         await reminders.syncPrayerTimes();
         await ref.read(homeWidgetServiceProvider).sync();
@@ -67,11 +84,11 @@ class PrayerTimesController extends AsyncNotifier<PrayerTimesData> {
       }
       return PrayerTimesData(calendar);
     } catch (_) {
-      if (cached != null && cached.today(now).length == 5) {
+      if (usable != null) {
         return PrayerTimesData(
-          cached,
+          usable,
           warning:
-              'Could not refresh. Showing saved times; alerts are available through ${cached.entries.last.date}.',
+              'Could not refresh. Showing saved times; alerts are available through ${usable.entries.last.date}.',
         );
       }
       throw const FormatException(

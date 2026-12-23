@@ -80,16 +80,9 @@ void main() {
           await tap(t, missed);
           expect(
             (await db.load(now)).status(day, Prayer.zohor),
-            PrayerStatus.unrecorded,
+            PrayerStatus.missed,
           );
-          expect(
-            find.textContaining(
-              language == AppLanguage.en
-                  ? 'before marking Zohor missed'
-                  : 'sebelum menandakan Zohor tertinggal',
-            ),
-            findsOneWidget,
-          );
+          expect((await db.load(now)).balance(Prayer.zohor), 1);
           expect(t.takeException(), isNull);
         } finally {
           await t.pumpWidget(const SizedBox());
