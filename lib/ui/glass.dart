@@ -2,6 +2,7 @@ import '../localization.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
+import 'color_combinations.dart';
 import 'review_indicators.dart';
 
 class GlassBackdrop extends StatelessWidget {
@@ -10,6 +11,7 @@ class GlassBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context);
+    final tint = Tint.of(context);
     if (mint != null) return ColoredBox(color: mint.background, child: child);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final size = MediaQuery.sizeOf(context);
@@ -22,15 +24,15 @@ class GlassBackdrop extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: dark
-                    ? const [
-                        Color(0xff0b2a21),
-                        Color(0xff061e17),
-                        Color(0xff10382b),
+                    ? [
+                        tint.surface(const Color(0xff0b2a21)),
+                        tint.surface(const Color(0xff061e17)),
+                        tint.surface(const Color(0xff10382b)),
                       ]
-                    : const [
-                        Color(0xffedf9f2),
-                        Color(0xffe5f7ee),
-                        Color(0xffd9f5e8),
+                    : [
+                        tint.surface(const Color(0xffedf9f2)),
+                        tint.surface(const Color(0xffe5f7ee)),
+                        tint.surface(const Color(0xffd9f5e8)),
                       ],
               ),
             ),
@@ -49,11 +51,15 @@ class GlassBackdrop extends StatelessWidget {
                   gradient: RadialGradient(
                     colors: dark
                         ? [
-                            const Color(0xff208367).withValues(alpha: .4),
+                            tint
+                                .surface(const Color(0xff208367))
+                                .withValues(alpha: .4),
                             Colors.transparent,
                           ]
                         : [
-                            const Color(0xff9eeacb).withValues(alpha: .5),
+                            tint
+                                .surface(const Color(0xff9eeacb))
+                                .withValues(alpha: .5),
                             Colors.transparent,
                           ],
                   ),
@@ -73,11 +79,15 @@ class GlassBackdrop extends StatelessWidget {
                   gradient: RadialGradient(
                     colors: dark
                         ? [
-                            const Color(0xff127655).withValues(alpha: .32),
+                            tint
+                                .surface(const Color(0xff127655))
+                                .withValues(alpha: .32),
                             Colors.transparent,
                           ]
                         : [
-                            const Color(0xff94e6c1).withValues(alpha: .38),
+                            tint
+                                .surface(const Color(0xff94e6c1))
+                                .withValues(alpha: .38),
                             Colors.transparent,
                           ],
                   ),
@@ -138,10 +148,11 @@ class GlassCard extends StatelessWidget {
         ),
       );
     }
-    final tint = color ?? theme.colorScheme.surface;
+    final tint = Tint.of(context);
+    final base = color ?? theme.colorScheme.surface;
     final decoration = BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      color: solid ? tint : null,
+      color: solid ? base : null,
       gradient: solid
           ? null
           : LinearGradient(
@@ -152,19 +163,19 @@ class GlassCard extends StatelessWidget {
                   : dark
                   ? [
                       Color.lerp(
-                        tint,
-                        const Color(0xff437f6a),
+                        base,
+                        tint.surface(const Color(0xff437f6a)),
                         .25,
                       )!.withValues(alpha: .72),
-                      tint.withValues(alpha: .52),
+                      base.withValues(alpha: .52),
                     ]
                   : [
                       Color.lerp(
-                        tint,
+                        base,
                         Colors.white,
                         color == null ? .65 : .18,
                       )!.withValues(alpha: .86),
-                      tint.withValues(alpha: .58),
+                      base.withValues(alpha: .58),
                     ],
             ),
       border: Border.all(
@@ -173,7 +184,7 @@ class GlassCard extends StatelessWidget {
             (contrast
                 ? theme.colorScheme.outline
                 : dark
-                ? const Color(0xffa6dbc6).withValues(alpha: .42)
+                ? tint.surface(const Color(0xffa6dbc6)).withValues(alpha: .42)
                 : Colors.white.withValues(alpha: .94)),
         width: borderWidth ?? (contrast ? 1.8 : 1.2),
       ),
@@ -213,9 +224,8 @@ class GlassCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: (dark ? Colors.black : const Color(0xff1c7653)).withValues(
-              alpha: dark ? 0.08 : 0.015,
-            ),
+            color: (dark ? Colors.black : tint.surface(const Color(0xff1c7653)))
+                .withValues(alpha: dark ? 0.08 : 0.015),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -248,11 +258,20 @@ class GlassNavigationBar extends StatelessWidget {
     Icons.calendar_month_outlined,
     Icons.settings_outlined,
   ];
+  static const selectedIcons = [
+    Icons.wb_sunny_rounded,
+    Icons.restart_alt_rounded,
+    Icons.calendar_month_rounded,
+    Icons.settings_rounded,
+  ];
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final accent = dark ? const Color(0xffa4ebd0) : const Color(0xff9ceac5);
+    final tint = Tint.of(context);
+    final accent = tint.highlight(
+      dark ? const Color(0xffa4ebd0) : const Color(0xff9ceac5),
+    );
     return Row(
       children: [
         for (var index = 0; index < labels.length; index++)
@@ -325,7 +344,7 @@ class GlassNavigationBar extends StatelessWidget {
                                   icons[index],
                                   size: 23,
                                   color: index == selectedIndex
-                                      ? const Color(0xff103b2c)
+                                      ? tint.accent(const Color(0xff103b2c))
                                       : theme.colorScheme.onSurface,
                                 ),
                               )
@@ -336,7 +355,7 @@ class GlassNavigationBar extends StatelessWidget {
                                     : icons[index],
                                 size: 23,
                                 color: index == selectedIndex
-                                    ? const Color(0xff103b2c)
+                                    ? tint.accent(const Color(0xff103b2c))
                                     : theme.colorScheme.onSurface,
                               ),
                             const SizedBox(height: 4),
@@ -354,7 +373,7 @@ class GlassNavigationBar extends StatelessWidget {
                                       ? FontWeight.w800
                                       : FontWeight.w700,
                                   color: index == selectedIndex
-                                      ? const Color(0xff103b2c)
+                                      ? tint.accent(const Color(0xff103b2c))
                                       : theme.colorScheme.onSurface,
                                 ),
                               ),

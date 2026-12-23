@@ -177,9 +177,15 @@ void main() {
         visibleCheckboxes(tester);
         await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Prayer times & location'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(find.text('Prayer times & location'));
+        await tester.pumpAndSettle();
         expect(find.text('Saved device location'), findsWidgets);
         await capture(tester, 'settings-saved-prayer-location');
-        await tester.ensureVisible(find.text('Prayer times & location'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Prayer times & location'));
         await tester.pumpAndSettle();

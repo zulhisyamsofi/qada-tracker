@@ -119,6 +119,41 @@ class PrayerHomeWidget : AppWidgetProvider() {
             Look(R.drawable.widget_panel_light, R.drawable.widget_box_light, R.drawable.widget_box_done, R.drawable.widget_box_missed_light,
                 ink = "#173D31", muted = "#4C7163", doneInk = "#103B2C", missedInk = "#173D31", missedMark = "#4C7163")
 
+        /** A flat look. Missed is the same red in every colour combination. */
+        private fun flat(panel: Int, box: Int, done: Int, dark: Boolean, ink: String, muted: String, doneInk: String) = Look(
+            panel, box, done, if (dark) R.drawable.widget_mint_missed_dark else R.drawable.widget_mint_missed_light,
+            ink, muted, doneInk, if (dark) "#2B0508" else "#FFFFFF", if (dark) "#2B0508" else "#FFFFFF",
+        )
+
+        /** Colours match lib/ui/color_combinations.dart. */
+        private fun combination(color: String?, dark: Boolean) = when (color) {
+            "blue" -> if (dark)
+                flat(R.drawable.widget_blue_panel_dark, R.drawable.widget_blue_box_dark, R.drawable.widget_blue_done_dark, true, ink = "#F3F6FF", muted = "#B3C0E2", doneInk = "#12204A")
+            else
+                flat(R.drawable.widget_blue_panel_light, R.drawable.widget_blue_box_light, R.drawable.widget_blue_done_light, false, ink = "#12204A", muted = "#45506F", doneInk = "#FFFFFF")
+            "teal" -> if (dark)
+                flat(R.drawable.widget_teal_panel_dark, R.drawable.widget_teal_box_dark, R.drawable.widget_teal_done_dark, true, ink = "#F1FBF6", muted = "#B4D6CF", doneInk = "#0B3032")
+            else
+                flat(R.drawable.widget_teal_panel_light, R.drawable.widget_teal_box_light, R.drawable.widget_teal_done_light, false, ink = "#0B3032", muted = "#3B4C43", doneInk = "#FFFFFF")
+            "lime" -> if (dark)
+                flat(R.drawable.widget_lime_panel_dark, R.drawable.widget_lime_box_dark, R.drawable.widget_lime_done_dark, true, ink = "#F1FAF0", muted = "#AECBB9", doneInk = "#10301F")
+            else
+                flat(R.drawable.widget_lime_panel_light, R.drawable.widget_lime_box_light, R.drawable.widget_lime_done_light, false, ink = "#10301F", muted = "#3C5637", doneInk = "#FFFFFF")
+            "navy" -> if (dark)
+                flat(R.drawable.widget_navy_panel_dark, R.drawable.widget_navy_box_dark, R.drawable.widget_navy_done_dark, true, ink = "#FFE3EC", muted = "#D9B6C5", doneInk = "#1D2C5E")
+            else
+                flat(R.drawable.widget_navy_panel_light, R.drawable.widget_navy_box_light, R.drawable.widget_navy_done_light, false, ink = "#1D2C5E", muted = "#4A4F77", doneInk = "#FFFFFF")
+            "plum" -> if (dark)
+                flat(R.drawable.widget_plum_panel_dark, R.drawable.widget_plum_box_dark, R.drawable.widget_plum_done_dark, true, ink = "#F4EEFF", muted = "#C3B1E3", doneInk = "#2B1050")
+            else
+                flat(R.drawable.widget_plum_panel_light, R.drawable.widget_plum_box_light, R.drawable.widget_plum_done_light, false, ink = "#2B1050", muted = "#553D7D", doneInk = "#FFFFFF")
+            "sand" -> if (dark)
+                flat(R.drawable.widget_sand_panel_dark, R.drawable.widget_sand_box_dark, R.drawable.widget_sand_done_dark, true, ink = "#F6EFE2", muted = "#C6BBA6", doneInk = "#2A2824")
+            else
+                flat(R.drawable.widget_sand_panel_light, R.drawable.widget_sand_box_light, R.drawable.widget_sand_done_light, false, ink = "#2A2824", muted = "#57503F", doneInk = "#F6ECDA")
+            else -> mint(dark)
+        }
+
         /** Shared by Mint grid, Grid, and Ring. */
         private fun mint(dark: Boolean) = if (dark)
             Look(R.drawable.widget_mint_panel_dark, R.drawable.widget_mint_box_dark, R.drawable.widget_mint_done_dark, R.drawable.widget_mint_missed_dark,
@@ -153,7 +188,9 @@ class PrayerHomeWidget : AppWidgetProvider() {
             val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             val dark = when (root?.optString("theme")) { "dark" -> true; "light" -> false; else -> systemDark }
             // Journals saved before themes existed have no style and use the mint look, as in the app.
-            val look = if (root?.optString("style") == "original") original(dark) else mint(dark)
+            // Original has its own look in mint. Its other colours share the flat look.
+            val color = root?.optString("color")
+            val look = if (root?.optString("style") == "original" && (color.isNullOrEmpty() || color == "mint")) original(dark) else combination(color, dark)
             val open = PendingIntent.getActivity(context, ALARM_ID, Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(PrayerReminders.OPEN_TODAY, true)

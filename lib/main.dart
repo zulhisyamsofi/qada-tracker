@@ -14,6 +14,7 @@ import 'tracking_settings.dart';
 import 'prayer_times_page.dart';
 import 'prayer_times_controller.dart';
 import 'ui/app_theme.dart';
+import 'ui/color_combinations.dart';
 import 'ui/glass.dart';
 import 'home_widget.dart';
 import 'prayer_recording_policy.dart';
@@ -37,6 +38,7 @@ class QadaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final journal = ref.watch(journalProvider).asData?.value;
     final style = journal?.style ?? AppStyle.mintGrid;
+    final color = journal?.color ?? AppColor.mint;
 
     return MaterialApp(
       title: 'Qada Tracker',
@@ -44,17 +46,19 @@ class QadaApp extends ConsumerWidget {
       supportedLocales: const [Locale('en'), Locale('ms')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      theme: QadaTheme.build(Brightness.light, style: style),
-      darkTheme: QadaTheme.build(Brightness.dark, style: style),
+      theme: QadaTheme.build(Brightness.light, style: style, color: color),
+      darkTheme: QadaTheme.build(Brightness.dark, style: style, color: color),
       highContrastTheme: QadaTheme.build(
         Brightness.light,
         highContrast: true,
         style: style,
+        color: color,
       ),
       highContrastDarkTheme: QadaTheme.build(
         Brightness.dark,
         highContrast: true,
         style: style,
+        color: color,
       ),
       themeAnimationDuration: const Duration(milliseconds: 220),
       builder: (context, child) =>
@@ -904,15 +908,24 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final performed = status == PrayerStatus.performed || replaced;
     final missed = status == PrayerStatus.missed && !replaced;
     final needsReview = !isToday && status == PrayerStatus.unrecorded;
-    final green = dark ? const Color(0xff88e5b0) : const Color(0xff11633d);
+    final shade = Tint.of(context);
+    final green = dark
+        ? shade.accent(const Color(0xff88e5b0))
+        : shade.accent(const Color(0xff11633d));
     final red = dark ? const Color(0xffffc0b9) : const Color(0xff9a2f35);
     final amber = dark ? const Color(0xfff2c679) : const Color(0xff875510);
-    final neutral = dark ? const Color(0xffb9c7bf) : const Color(0xff4f6259);
-    final outline = dark ? const Color(0xff3b4a43) : const Color(0xffd9e3dd);
+    final neutral = dark
+        ? shade.accent(const Color(0xffb9c7bf))
+        : shade.accent(const Color(0xff4f6259));
+    final outline = dark
+        ? shade.surface(const Color(0xff3b4a43))
+        : shade.surface(const Color(0xffd9e3dd));
     final buttonOutline = dark
-        ? const Color(0xff7f9489)
-        : const Color(0xff8c9f95);
-    final buttonText = dark ? const Color(0xffd6e5dd) : const Color(0xff32483e);
+        ? shade.accent(const Color(0xff7f9489))
+        : shade.accent(const Color(0xff8c9f95));
+    final buttonText = dark
+        ? shade.accent(const Color(0xffd6e5dd))
+        : shade.accent(const Color(0xff32483e));
     final statusColor = missed
         ? red
         : needsReview
@@ -920,7 +933,9 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         : performed
         ? green
         : neutral;
-    final titleColor = dark ? const Color(0xfff2f8f5) : const Color(0xff193329);
+    final titleColor = dark
+        ? shade.accent(const Color(0xfff2f8f5))
+        : shade.accent(const Color(0xff193329));
     final highlighted = focusedPrayer == (day: dateKey(date), prayer: p);
     final marker = Icon(
       needsReview ? Icons.pending_actions_rounded : icon,
@@ -944,12 +959,16 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             ? statusColor
             : outline,
         color: performed
-            ? (dark ? const Color(0xff153d2e) : const Color(0xffddf7e8))
+            ? (dark
+                  ? shade.accent(const Color(0xff153d2e))
+                  : shade.accent(const Color(0xffddf7e8)))
             : missed
             ? (dark ? const Color(0xff402629) : const Color(0xfffdeae8))
             : needsReview
             ? (dark ? const Color(0xff3b3020) : const Color(0xfffff2dc))
-            : (dark ? const Color(0xff202825) : const Color(0xfff9fbfa)),
+            : (dark
+                  ? shade.surface(const Color(0xff202825))
+                  : shade.surface(const Color(0xfff9fbfa))),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(15, 12, 13, 12),
           child: LayoutBuilder(
@@ -1016,7 +1035,9 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 final selected = done ? performed : missed;
                 final tint = done ? green : red;
                 final selectedText = dark
-                    ? (done ? const Color(0xff102b21) : const Color(0xff412025))
+                    ? (done
+                          ? shade.accent(const Color(0xff102b21))
+                          : const Color(0xff412025))
                     : Colors.white;
                 return Semantics(
                   selected: selected,
@@ -1881,6 +1902,15 @@ class _JournalHomeState extends ConsumerState<JournalHome>
               value: j.style,
               onChanged: (style) =>
                   act(() => controller.change((j) => j.copy(style: style))),
+            ),
+          ),
+          SettingsItem(
+            title: 'Colors',
+            icon: Icons.color_lens_outlined,
+            control: ColorPicker(
+              value: j.color,
+              onChanged: (color) =>
+                  act(() => controller.change((j) => j.copy(color: color))),
             ),
           ),
           SwitchListTile(

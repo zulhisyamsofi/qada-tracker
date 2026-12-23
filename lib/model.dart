@@ -12,6 +12,9 @@ enum AppTheme { system, light, dark }
 /// Screen design, chosen separately from light or dark mode.
 enum AppStyle { mintGrid, grid, ring, original }
 
+/// Colour combination, used by every [AppStyle] in light and dark mode.
+enum AppColor { mint, blue, teal, lime, navy, plum, sand }
+
 extension PrayerLabel on Prayer {
   String get label =>
       const ['Subuh', 'Zohor', 'Asar', 'Maghrib', 'Isyak'][index];
@@ -126,6 +129,7 @@ class Journal {
     // New databases and journals saved before themes existed use Mint grid;
     // see JournalDatabase.load and Journal.decode.
     this.style = AppStyle.original,
+    this.color = AppColor.mint,
     this.language = AppLanguage.en,
     this.reminderEnabled = false,
     this.reminderMinutes = 23 * 60,
@@ -151,6 +155,7 @@ class Journal {
   final List<QadaEntry> replacements;
   final AppTheme theme;
   final AppStyle style;
+  final AppColor color;
   final AppLanguage language;
   final bool reminderEnabled;
 
@@ -189,6 +194,7 @@ class Journal {
     List<QadaEntry>? replacements,
     AppTheme? theme,
     AppStyle? style,
+    AppColor? color,
     AppLanguage? language,
     bool? reminderEnabled,
     int? reminderMinutes,
@@ -203,6 +209,7 @@ class Journal {
     replacements: replacements ?? this.replacements,
     theme: theme ?? this.theme,
     style: style ?? this.style,
+    color: color ?? this.color,
     language: language ?? this.language,
     reminderEnabled: reminderEnabled ?? this.reminderEnabled,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
@@ -501,6 +508,7 @@ class Journal {
     'startDate': dateKey(startDate),
     'theme': theme.name,
     'style': style.name,
+    'color': color.name,
     'language': language.name,
     'reminderEnabled': reminderEnabled,
     'reminderMinutes': reminderMinutes,
@@ -619,6 +627,9 @@ class Journal {
         theme: AppTheme.values.byName(root['theme'] as String),
         style: AppStyle.values.byName(
           (root['style'] ?? AppStyle.mintGrid.name) as String,
+        ),
+        color: AppColor.values.byName(
+          (root['color'] ?? AppColor.mint.name) as String,
         ),
         language: AppLanguage.values.byName(
           (root['language'] ?? 'en') as String,

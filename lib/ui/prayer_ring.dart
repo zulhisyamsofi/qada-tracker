@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../model.dart';
 import 'app_theme.dart';
+import 'color_combinations.dart';
 
 class RingSegment {
   const RingSegment({
@@ -303,13 +304,15 @@ class StylePreview extends StatelessWidget {
       painter: _PreviewPainter(
         palette,
         Theme.of(context).brightness == Brightness.dark,
+        Tint.of(context),
       ),
     ),
   );
 }
 
 class _PreviewPainter extends CustomPainter {
-  _PreviewPainter(this.palette, this.dark);
+  _PreviewPainter(this.palette, this.dark, this.tint);
+  final Tint tint;
   final MintPalette? palette;
   final bool dark;
   @override
@@ -343,14 +346,18 @@ class _PreviewPainter extends CustomPainter {
     }
 
     if (p == null) {
-      final accent = dark ? const Color(0xff88e5b0) : const Color(0xff11633d);
+      final accent = dark
+          ? tint.accent(const Color(0xff88e5b0))
+          : tint.accent(const Color(0xff11633d));
       box(
         0,
         0,
         125,
         100,
         14,
-        dark ? const Color(0xff0b2a21) : const Color(0xffe5f7ee),
+        dark
+            ? tint.surface(const Color(0xff0b2a21))
+            : tint.surface(const Color(0xffe5f7ee)),
       );
       box(
         14,
@@ -358,7 +365,9 @@ class _PreviewPainter extends CustomPainter {
         97,
         22,
         8,
-        dark ? const Color(0xff245844) : const Color(0xffcaf2df),
+        dark
+            ? tint.surface(const Color(0xff245844))
+            : tint.surface(const Color(0xffcaf2df)),
       );
       for (var i = 0; i < 3; i++) {
         box(
@@ -367,7 +376,7 @@ class _PreviewPainter extends CustomPainter {
           97,
           13,
           4,
-          dark ? const Color(0xff202825) : Colors.white,
+          dark ? tint.surface(const Color(0xff202825)) : Colors.white,
         );
         box(
           14,
@@ -415,5 +424,5 @@ class _PreviewPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PreviewPainter old) =>
-      old.palette != palette || old.dark != dark;
+      old.palette != palette || old.dark != dark || old.tint != tint;
 }

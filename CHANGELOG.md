@@ -2,6 +2,14 @@
 
 Each version tag identifies one feature edition.
 
+## v1.40.0 — Color choices and navigation icons
+
+**Settings → Preferences → Colors** offers seven combinations: Mint and forest, Blue and yellow, Teal and mango, Green and lime, Navy and pink, Plum and lilac, and Charcoal and sand. Each works with all four themes in light and dark mode. The choice is saved with the journal and included in backups, and existing installations keep mint. Missed stays red in every combination.
+
+The home-screen widget follows the colors. With Original, combinations other than mint use the flat widget look.
+
+The navigation bar in Mint grid, Grid, and Ring now has the same icons as Original, and the missed-prayer count sits on the History icon.
+
 ## v1.39.0 — Safer records
 
 - **Saving:** the app, home-screen widget, and alarms now share Android's own database library. Before, the app carried a second copy, and the two could cancel each other's file locks while saving. Existing records stay in place.
