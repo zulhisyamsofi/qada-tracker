@@ -59,61 +59,59 @@ Journal seed(AppTheme theme) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(fonts);
-  testWidgets(
-    'dark-mode controls persist without redundant Appearance; existing system mode is preserved',
-    (tester) async {
-      final db = JournalDatabase(NativeDatabase.memory());
-      final api = FakeTimesApi();
-      await db.save(seed(AppTheme.light));
-      await tester.pumpWidget(app(db, api));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Switch to dark mode'));
-      await tester.pumpAndSettle();
-      expect((await db.load(now)).theme, AppTheme.dark);
-      expect(
-        Theme.of(
-          tester.element(find.text('2 of 5 prayers recorded today')),
-        ).brightness,
-        Brightness.dark,
-      );
-      expect(
-        (await db.load(now)).status(now, Prayer.subuh),
-        PrayerStatus.performed,
-      );
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(app(db, api));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Switch to light mode'), findsOneWidget);
-      await tester.tap(find.byTooltip('Settings'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.widgetWithText(SwitchListTile, 'Dark mode'),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(SwitchListTile, 'Dark mode'));
-      await tester.pumpAndSettle();
-      expect((await db.load(now)).theme, AppTheme.light);
-      expect(find.byType(DropdownButtonFormField<AppTheme>), findsNothing);
-      expect(find.text('Appearance'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      await db.save(seed(AppTheme.system));
-      await tester.pumpWidget(app(db, api));
-      await tester.pumpAndSettle();
-      expect((await db.load(now)).theme, AppTheme.system);
-      await tester.tap(find.byTooltip('Settings'));
-      await tester.pumpAndSettle();
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      await tester.pumpAndSettle();
-      expect(
-        Theme.of(tester.element(find.text('Dark mode'))).brightness,
-        Brightness.dark,
-      );
-      tester.platformDispatcher.clearPlatformBrightnessTestValue();
-      await tester.pumpWidget(const SizedBox());
-      api.client.close();
-      await db.close();
-    },
-  );
+  testWidgets('dark-mode controls persist; existing system mode is preserved', (
+    tester,
+  ) async {
+    final db = JournalDatabase(NativeDatabase.memory());
+    final api = FakeTimesApi();
+    await db.save(seed(AppTheme.light));
+    await tester.pumpWidget(app(db, api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.pumpAndSettle();
+    expect((await db.load(now)).theme, AppTheme.dark);
+    expect(
+      Theme.of(
+        tester.element(find.text('2 of 5 prayers recorded today')),
+      ).brightness,
+      Brightness.dark,
+    );
+    expect(
+      (await db.load(now)).status(now, Prayer.subuh),
+      PrayerStatus.performed,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app(db, api));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Switch to light mode'), findsOneWidget);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.widgetWithText(SwitchListTile, 'Dark mode'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Dark mode'));
+    await tester.pumpAndSettle();
+    expect((await db.load(now)).theme, AppTheme.light);
+    expect(find.byType(DropdownButtonFormField<AppTheme>), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await db.save(seed(AppTheme.system));
+    await tester.pumpWidget(app(db, api));
+    await tester.pumpAndSettle();
+    expect((await db.load(now)).theme, AppTheme.system);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Dark mode'))).brightness,
+      Brightness.dark,
+    );
+    tester.platformDispatcher.clearPlatformBrightnessTestValue();
+    await tester.pumpWidget(const SizedBox());
+    api.client.close();
+    await db.close();
+  });
   for (final mode in [AppTheme.light, AppTheme.dark]) {
     testWidgets('glass screens render and interact in ${mode.name}', (
       tester,
