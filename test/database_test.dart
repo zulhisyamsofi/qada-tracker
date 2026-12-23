@@ -59,10 +59,7 @@ void main() {
     final db = JournalDatabase(NativeDatabase.memory());
     try {
       final j = await db.load(now);
-      expect(
-        () => Journal.decode('{"version":999}', now),
-        throwsFormatException,
-      );
+      expect(() => Journal.decode('{"version":999}'), throwsFormatException);
       expect((await db.load(now)).toJson(), j.toJson());
     } finally {
       await db.close();

@@ -8,7 +8,7 @@ import 'package:qada_tracker/controller.dart';
 import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/main.dart';
 import 'package:qada_tracker/model.dart';
-import 'package:qada_tracker/ui/glass.dart';
+import 'package:qada_tracker/ui/navigation_bar.dart';
 import 'package:qada_tracker/ui/mint_views.dart';
 import 'package:qada_tracker/ui/prayer_ring.dart';
 import 'support/prayer_times.dart';
@@ -118,11 +118,11 @@ void main() {
 
   test('style survives backups; older journals open in Mint grid', () {
     final journal = seed(AppStyle.ring);
-    expect(Journal.decode(journal.export(), now).style, AppStyle.ring);
+    expect(Journal.decode(journal.export()).style, AppStyle.ring);
     final older = journal.toJson()..remove('style');
-    expect(Journal.decode(jsonEncode(older), now).style, AppStyle.mintGrid);
+    expect(Journal.decode(jsonEncode(older)).style, AppStyle.mintGrid);
     expect(
-      () => Journal.decode(jsonEncode({...older, 'style': 'neon'}), now),
+      () => Journal.decode(jsonEncode({...older, 'style': 'neon'})),
       throwsFormatException,
     );
   });
@@ -147,10 +147,7 @@ void main() {
             'style-${style.name}-${theme.name}-${tab.toLowerCase()}',
           );
         }
-        expect(
-          find.byType(GlassNavigationBar),
-          style == AppStyle.original ? findsOneWidget : findsNothing,
-        );
+        expect(find.byType(AppNavigationBar), findsOneWidget);
         await close(tester, db);
       });
     }

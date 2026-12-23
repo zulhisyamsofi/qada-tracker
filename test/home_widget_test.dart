@@ -310,7 +310,7 @@ void main() {
     await tester.tap(find.text('Export backup'));
     await tester.pumpAndSettle();
     expect(
-      Journal.decode(files.exported!, now).status(now, Prayer.maghrib),
+      Journal.decode(files.exported!).status(now, Prayer.maghrib),
       PrayerStatus.performed,
     );
     await tester.pumpWidget(const SizedBox());

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../model.dart';
+import 'color_combinations.dart';
 
 void addFontLicenses() => LicenseRegistry.addLicense(() async* {
   for (final (family, file) in const [
@@ -33,27 +34,21 @@ class MintPalette extends ThemeExtension<MintPalette> {
   factory MintPalette(
     AppStyle style,
     Brightness brightness, {
+    AppColor color = AppColor.mint,
     bool highContrast = false,
   }) {
     final dark = brightness == Brightness.dark;
-    final ink = dark ? const Color(0xffd9f8e9) : const Color(0xff07301f);
+    final set = combinations[color]!;
+    final colors = dark ? set.dark : set.light;
     return MintPalette._(
       style: style,
-      background: dark ? const Color(0xff07301f) : const Color(0xff98ebc4),
-      ink: ink,
-      muted: highContrast
-          ? ink
-          : dark
-          ? const Color(0xff93cbb1)
-          : const Color(0xff1f5a43),
-      line: highContrast
-          ? ink
-          : dark
-          ? const Color(0xff2c6d50)
-          : const Color(0xff5dbb90),
-      soft: dark ? const Color(0xff124631) : const Color(0xffc4f6df),
-      fill: dark ? const Color(0xff98ebc4) : const Color(0xff07301f),
-      onFill: dark ? const Color(0xff07301f) : const Color(0xff98ebc4),
+      background: colors.background,
+      ink: colors.ink,
+      muted: highContrast ? colors.ink : colors.muted,
+      line: highContrast ? colors.ink : colors.line,
+      soft: colors.soft,
+      fill: colors.fill,
+      onFill: colors.onFill,
       missed: dark ? const Color(0xffff9a9f) : const Color(0xffa3142a),
       onMissed: dark ? const Color(0xff2b0508) : Colors.white,
     );
@@ -78,11 +73,18 @@ abstract final class QadaTheme {
     Brightness brightness, {
     bool highContrast = false,
     AppStyle style = AppStyle.original,
+    AppColor color = AppColor.mint,
   }) {
     final dark = brightness == Brightness.dark;
+    final tint = Tint(color, brightness);
     final mint = style == AppStyle.original
         ? null
-        : MintPalette(style, brightness, highContrast: highContrast);
+        : MintPalette(
+            style,
+            brightness,
+            color: color,
+            highContrast: highContrast,
+          );
     final font = switch (style) {
       AppStyle.original => 'Nunito',
       AppStyle.mintGrid => 'Host Grotesk',
@@ -90,17 +92,29 @@ abstract final class QadaTheme {
     };
     final primary =
         mint?.fill ??
-        (dark ? const Color(0xffa4ebd0) : const Color(0xff166b51));
+        (dark
+            ? tint.accent(const Color(0xffa4ebd0))
+            : tint.accent(const Color(0xff166b51)));
     final foreground =
-        mint?.ink ?? (dark ? const Color(0xffedf9f2) : const Color(0xff173d31));
+        mint?.ink ??
+        (dark
+            ? tint.accent(const Color(0xffedf9f2))
+            : tint.accent(const Color(0xff173d31)));
     final muted =
         mint?.muted ??
-        (dark ? const Color(0xffb5d8ca) : const Color(0xff4c7163));
+        (dark
+            ? tint.accent(const Color(0xffb5d8ca))
+            : tint.accent(const Color(0xff4c7163)));
     final outline =
-        mint?.ink ?? (dark ? const Color(0xff6aaf95) : const Color(0xff639c86));
+        mint?.ink ??
+        (dark
+            ? tint.accent(const Color(0xff6aaf95))
+            : tint.accent(const Color(0xff639c86)));
     final surface =
         mint?.soft ??
-        (dark ? const Color(0xff173a30) : const Color(0xfff4fcf7));
+        (dark
+            ? tint.surface(const Color(0xff173a30))
+            : tint.surface(const Color(0xfff4fcf7)));
     final scheme =
         ColorScheme.fromSeed(
           seedColor: primary,
@@ -108,10 +122,13 @@ abstract final class QadaTheme {
         ).copyWith(
           primary: primary,
           onPrimary:
-              mint?.onFill ?? (dark ? const Color(0xff082a20) : Colors.white),
+              mint?.onFill ??
+              (dark ? tint.accent(const Color(0xff082a20)) : Colors.white),
           primaryContainer:
               mint?.background ??
-              (dark ? const Color(0xff245844) : const Color(0xffcaf2df)),
+              (dark
+                  ? tint.surface(const Color(0xff245844))
+                  : tint.surface(const Color(0xffcaf2df))),
           onPrimaryContainer: foreground,
           surface: surface,
           onSurface: foreground,
@@ -154,7 +171,7 @@ abstract final class QadaTheme {
       ),
     );
     return base.copyWith(
-      extensions: [?mint],
+      extensions: [?mint, tint],
       scaffoldBackgroundColor: Colors.transparent,
       textTheme: base.textTheme.copyWith(
         headlineSmall: TextStyle(
@@ -249,8 +266,8 @@ abstract final class QadaTheme {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         indicatorColor: dark
-            ? const Color(0xffa4ebd0)
-            : const Color(0xff9ceac5),
+            ? tint.accent(const Color(0xffa4ebd0))
+            : tint.accent(const Color(0xff9ceac5)),
         indicatorShape: const StadiumBorder(),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
@@ -266,7 +283,7 @@ abstract final class QadaTheme {
           (states) => IconThemeData(
             size: 23,
             color: states.contains(WidgetState.selected)
-                ? const Color(0xff103b2c)
+                ? tint.accent(const Color(0xff103b2c))
                 : foreground,
           ),
         ),
@@ -344,13 +361,15 @@ abstract final class QadaTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         backgroundColor:
             mint?.ink ??
-            (dark ? const Color(0xffd1f5e5) : const Color(0xff163e31)),
+            (dark
+                ? tint.accent(const Color(0xffd1f5e5))
+                : tint.accent(const Color(0xff163e31))),
         contentTextStyle: TextStyle(
           fontFamily: font,
           fontSize: 14,
           color:
               mint?.background ??
-              (dark ? const Color(0xff13382b) : Colors.white),
+              (dark ? tint.accent(const Color(0xff13382b)) : Colors.white),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

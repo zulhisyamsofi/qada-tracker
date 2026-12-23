@@ -150,14 +150,19 @@ class PrayerHomeWidgetTest {
         assertTrue(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity.getBooleanExtra(PrayerReminders.OPEN_TODAY, false))
     }
 
-    @Test fun invalidPrayerOrTrackingDateCannotModifyJournal() {
+    @Test fun invalidPrayerOrTrackingDateCannotModifyJournalButAnEarlierPhoneDateCan() {
         val root = journal()
         save(root)
         try { PrayerWidgetStore.toggle(context, "invalid", today) { clock() }; fail("Accepted invalid prayer") }
         catch (_: IllegalArgumentException) { }
         root.put("startDate", "2026-11-14")
         save(root)
-        try { PrayerWidgetStore.toggle(context, "subuh", today) { clock() }; fail("Wrote before tracking start") }
+        // The phone's date was moved back after tracking began: records stay usable.
+        assertEquals(WidgetWriteResult.SAVED, PrayerWidgetStore.toggle(context, "subuh", today) { clock() })
+        assertEquals("2026-11-14", PrayerWidgetStore.read(context)!!.getString("startDate"))
+        root.put("startDate", "not a date")
+        save(root)
+        try { PrayerWidgetStore.toggle(context, "subuh", today) { clock() }; fail("Accepted an invalid tracking date") }
         catch (_: IllegalArgumentException) { }
         assertEquals(root.toString(), PrayerWidgetStore.read(context)!!.toString())
     }
@@ -209,6 +214,19 @@ class PrayerHomeWidgetTest {
         assertEquals(android.graphics.Color.parseColor("#103B2C") to android.graphics.Color.parseColor("#173D31"), inks())
         root.put("style", "mintGrid").put("theme", "dark")
         assertEquals(android.graphics.Color.parseColor("#07301F") to android.graphics.Color.parseColor("#D9F8E9"), inks())
+        for (style in listOf("original", "ring")) {
+            root.put("style", style).put("color", "blue")
+            assertEquals(android.graphics.Color.parseColor("#12204A") to android.graphics.Color.parseColor("#F3F6FF"), inks())
+        }
+        // Every other combination draws in both modes, on its own background.
+        val panels = mutableSetOf<Int>()
+        for (color in listOf("snow", "sky", "blue", "teal", "lime", "navy", "plum", "sand")) for (theme in listOf("light", "dark")) {
+            root.put("color", color).put("theme", theme)
+            val view = PrayerHomeWidget.views(context, 79, root, clock()).apply(context, FrameLayout(context))
+            capture(view, "widget-color-$color-$theme", 360, 88)
+            panels += shadowOf(view.findViewById<View>(R.id.widget_root).background).createdFromResId
+        }
+        assertEquals(16, panels.size)
     }
 
     @Test fun remoteViewsRenderFiveAccessibleButtonsInBothThemes() {

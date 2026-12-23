@@ -132,6 +132,11 @@ void main() {
       await capture(tester, 'today-${mode.name}');
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Prayer times & location'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(find.text('Prayer times & location'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Prayer times & location'));
@@ -143,7 +148,7 @@ void main() {
       ).pop();
       await tester.pumpAndSettle();
       for (final tab in ['History', 'Qada']) {
-        await tester.tap(find.text(tab).last);
+        await tester.tap(find.byTooltip(RegExp('^$tab')).last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Qada Tracker'), findsNothing);
@@ -203,7 +208,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await capture(tester, 'accessibility-320');
     for (final tab in ['History', 'Qada']) {
-      await tester.tap(find.text(tab).last);
+      await tester.tap(find.byTooltip(RegExp('^$tab')).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await capture(tester, '${tab.toLowerCase()}-accessibility-320');

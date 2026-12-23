@@ -14,12 +14,12 @@ void main() {
   test('old backups default to reminders off; new preference round trips', () {
     final now = DateTime(2026, 11, 13);
     final old = Journal(startDate: now).toJson()..remove('reminderEnabled');
-    expect(Journal.decode(jsonEncode(old), now).reminderEnabled, isFalse);
+    expect(Journal.decode(jsonEncode(old)).reminderEnabled, isFalse);
     final enabled = Journal(startDate: now).copy(reminderEnabled: true);
-    expect(Journal.decode(enabled.export(), now).reminderEnabled, isTrue);
+    expect(Journal.decode(enabled.export()).reminderEnabled, isTrue);
     expect(enabled.copy(theme: AppTheme.dark).reminderEnabled, isTrue);
     old['reminderEnabled'] = 'yes';
-    expect(() => Journal.decode(jsonEncode(old), now), throwsFormatException);
+    expect(() => Journal.decode(jsonEncode(old)), throwsFormatException);
   });
   test(
     'bridge synchronizes opt-in, permissions, and Android settings',

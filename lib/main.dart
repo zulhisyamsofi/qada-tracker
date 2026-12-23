@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'backup.dart';
+import 'last_export.dart';
 import 'controller.dart';
 import 'model.dart';
 import 'reminders.dart';
@@ -14,6 +15,7 @@ import 'tracking_settings.dart';
 import 'prayer_times_page.dart';
 import 'prayer_times_controller.dart';
 import 'ui/app_theme.dart';
+import 'ui/color_combinations.dart';
 import 'ui/glass.dart';
 import 'home_widget.dart';
 import 'prayer_recording_policy.dart';
@@ -21,7 +23,7 @@ import 'prayer_time_format.dart';
 import 'walkthrough.dart';
 import 'ui/history_calendar.dart';
 import 'ui/mint_views.dart';
-import 'ui/prayer_ring.dart';
+import 'ui/navigation_bar.dart';
 import 'ui/settings_group.dart';
 import 'web_privacy_stub.dart' if (dart.library.js_interop) 'web_privacy.dart';
 
@@ -38,6 +40,7 @@ class QadaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final journal = ref.watch(journalProvider).asData?.value;
     final style = journal?.style ?? AppStyle.mintGrid;
+    final color = journal?.color ?? AppColor.mint;
 
     return MaterialApp(
       title: 'Qada Tracker',
@@ -45,17 +48,19 @@ class QadaApp extends ConsumerWidget {
       supportedLocales: const [Locale('en'), Locale('ms')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      theme: QadaTheme.build(Brightness.light, style: style),
-      darkTheme: QadaTheme.build(Brightness.dark, style: style),
+      theme: QadaTheme.build(Brightness.light, style: style, color: color),
+      darkTheme: QadaTheme.build(Brightness.dark, style: style, color: color),
       highContrastTheme: QadaTheme.build(
         Brightness.light,
         highContrast: true,
         style: style,
+        color: color,
       ),
       highContrastDarkTheme: QadaTheme.build(
         Brightness.dark,
         highContrast: true,
         style: style,
+        color: color,
       ),
       themeAnimationDuration: const Duration(milliseconds: 220),
       builder: (context, child) =>
@@ -281,6 +286,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final data = ref.watch(journalProvider);
     final pendingCounts =
         data.asData?.value.pendingPrayerCounts(today) ?? <DateTime, int>{};
+    // Ask the browser to keep the records as soon as there are some.
+    if (data.asData?.value.records.isNotEmpty ?? false) {
+      ref.watch(browserStorageKeptProvider);
+    }
     if (data.hasValue && !walkthroughChecked) {
       walkthroughChecked = true;
       if (!data.requireValue.walkthroughSeen) {
@@ -360,12 +369,26 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ),
                 const SizedBox(height: 16),
                 Text(tr(context, '$error')),
-                TextButton(
-                  onPressed: () {
-                    ref.invalidate(databaseProvider);
-                    ref.invalidate(journalProvider);
-                  },
-                  child: Text(tr(context, 'Retry')),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        ref.invalidate(databaseProvider);
+                        ref.invalidate(journalProvider);
+                      },
+                      child: Text(tr(context, 'Retry')),
+                    ),
+                    TextButton(
+                      onPressed: fileBusy ? null : saveStoredCopy,
+                      child: Text(tr(context, 'Save a copy')),
+                    ),
+                    TextButton(
+                      onPressed: fileBusy ? null : importBackup,
+                      child: Text(tr(context, 'Restore backup')),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -384,43 +407,21 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           ),
         ),
       ),
-      bottomNavigationBar: mint != null
-          ? SafeArea(
-              top: false,
-              child: MintNavigationBar(
-                selectedIndex: tab,
-                destinationKeys: navigationKeys,
-                pendingPrayerCount: pendingCounts.values.fold(
-                  0,
-                  (sum, count) => sum + count,
-                ),
-                onSelected: (index) => setState(() {
-                  tab = index;
-                  focusedPrayer = null;
-                }),
-              ),
-            )
-          : SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: GlassCard(
-                frosted: true,
-                radius: 36,
-                margin: EdgeInsets.zero,
-                child: GlassNavigationBar(
-                  selectedIndex: tab,
-                  destinationKeys: navigationKeys,
-                  pendingPrayerCount: pendingCounts.values.fold(
-                    0,
-                    (sum, count) => sum + count,
-                  ),
-                  onDestinationSelected: (index) => setState(() {
-                    tab = index;
-                    focusedPrayer = null;
-                  }),
-                ),
-              ),
-            ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: AppNavigationBar(
+          selectedIndex: tab,
+          destinationKeys: navigationKeys,
+          pendingPrayerCount: pendingCounts.values.fold(
+            0,
+            (sum, count) => sum + count,
+          ),
+          onSelected: (index) => setState(() {
+            tab = index;
+            focusedPrayer = null;
+          }),
+        ),
+      ),
     );
   }
 
@@ -443,14 +444,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       ),
       _ => null,
     };
-    final required = j?.requiredPrayers(today) ?? const <Prayer>[];
-    final done = required
-        .where(
-          (p) =>
-              j!.status(today, p) == PrayerStatus.performed ||
-              j.replacementFor(today, p) != null,
-        )
-        .length;
     return AppBar(
       toolbarHeight: scaler.scale(mint.cards ? 56 : 40) + 28,
       titleSpacing: 20,
@@ -487,34 +480,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 ],
               ),
             ),
-            if (weekday && required.isNotEmpty)
-              Semantics(
-                label: tr(
-                  context,
-                  '$done of ${required.length} required prayers performed',
-                ),
-                child: ExcludeSemantics(
-                  child: MiniRing(
-                    size: 60,
-                    colors: [
-                      for (final p in Prayer.values)
-                        prayerColor(
-                          mint,
-                          j!.status(today, p),
-                          j.replacementFor(today, p) != null,
-                        ),
-                    ],
-                    child: Text(
-                      '$done/${required.length}',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: mint.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             if (aside != null) ...[
               const SizedBox(width: 12),
               Expanded(
@@ -887,15 +852,24 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final performed = status == PrayerStatus.performed || replaced;
     final missed = status == PrayerStatus.missed && !replaced;
     final needsReview = !isToday && status == PrayerStatus.unrecorded;
-    final green = dark ? const Color(0xff88e5b0) : const Color(0xff11633d);
+    final shade = Tint.of(context);
+    final green = dark
+        ? shade.accent(const Color(0xff88e5b0))
+        : shade.accent(const Color(0xff11633d));
     final red = dark ? const Color(0xffffc0b9) : const Color(0xff9a2f35);
     final amber = dark ? const Color(0xfff2c679) : const Color(0xff875510);
-    final neutral = dark ? const Color(0xffb9c7bf) : const Color(0xff4f6259);
-    final outline = dark ? const Color(0xff3b4a43) : const Color(0xffd9e3dd);
+    final neutral = dark
+        ? shade.accent(const Color(0xffb9c7bf))
+        : shade.accent(const Color(0xff4f6259));
+    final outline = dark
+        ? shade.surface(const Color(0xff3b4a43))
+        : shade.surface(const Color(0xffd9e3dd));
     final buttonOutline = dark
-        ? const Color(0xff7f9489)
-        : const Color(0xff8c9f95);
-    final buttonText = dark ? const Color(0xffd6e5dd) : const Color(0xff32483e);
+        ? shade.accent(const Color(0xff7f9489))
+        : shade.accent(const Color(0xff8c9f95));
+    final buttonText = dark
+        ? shade.accent(const Color(0xffd6e5dd))
+        : shade.accent(const Color(0xff32483e));
     final statusColor = missed
         ? red
         : needsReview
@@ -903,7 +877,9 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         : performed
         ? green
         : neutral;
-    final titleColor = dark ? const Color(0xfff2f8f5) : const Color(0xff193329);
+    final titleColor = dark
+        ? shade.accent(const Color(0xfff2f8f5))
+        : shade.accent(const Color(0xff193329));
     final highlighted = focusedPrayer == (day: dateKey(date), prayer: p);
     final marker = Icon(
       needsReview ? Icons.pending_actions_rounded : icon,
@@ -927,12 +903,16 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             ? statusColor
             : outline,
         color: performed
-            ? (dark ? const Color(0xff153d2e) : const Color(0xffddf7e8))
+            ? (dark
+                  ? shade.accent(const Color(0xff153d2e))
+                  : shade.accent(const Color(0xffddf7e8)))
             : missed
             ? (dark ? const Color(0xff402629) : const Color(0xfffdeae8))
             : needsReview
             ? (dark ? const Color(0xff3b3020) : const Color(0xfffff2dc))
-            : (dark ? const Color(0xff202825) : const Color(0xfff9fbfa)),
+            : (dark
+                  ? shade.surface(const Color(0xff202825))
+                  : shade.surface(const Color(0xfff9fbfa))),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(15, 12, 13, 12),
           child: LayoutBuilder(
@@ -999,7 +979,9 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 final selected = done ? performed : missed;
                 final tint = done ? green : red;
                 final selectedText = dark
-                    ? (done ? const Color(0xff102b21) : const Color(0xff412025))
+                    ? (done
+                          ? shade.accent(const Color(0xff102b21))
+                          : const Color(0xff412025))
                     : Colors.white;
                 return Semantics(
                   selected: selected,
@@ -1866,6 +1848,15 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                   act(() => controller.change((j) => j.copy(style: style))),
             ),
           ),
+          SettingsItem(
+            title: 'Colors',
+            icon: Icons.color_lens_outlined,
+            control: ColorPicker(
+              value: j.color,
+              onChanged: (color) =>
+                  act(() => controller.change((j) => j.copy(color: color))),
+            ),
+          ),
           SwitchListTile(
             key: const ValueKey('dark-mode-setting'),
             secondary: const SettingsIcon(Icons.dark_mode_outlined),
@@ -1905,7 +1896,11 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           SettingsItem(
             title: 'Export backup',
             icon: Icons.file_upload_outlined,
-            description: 'Save a copy of your journal and settings.',
+            description: switch (ref.watch(lastExportProvider).asData?.value) {
+              final exported? =>
+                'Last exported ${DateFormat('d MMM yyyy', Localizations.localeOf(context).languageCode).format(exported)}',
+              null => 'Save a copy of your journal and settings.',
+            },
             enabled: !fileBusy,
             onTap: exportBackup,
           ),
@@ -1916,6 +1911,32 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             enabled: !fileBusy,
             onTap: importBackup,
           ),
+          if (ref.watch(safetyCopyProvider).asData?.value case final copy?)
+            SettingsItem(
+              title: 'Undo last restore',
+              icon: Icons.history_rounded,
+              description:
+                  'Bring back the journal replaced on ${DateFormat.yMMMd(j.language.name).add_jm().format(copy.savedAt)}.',
+              enabled: !fileBusy,
+              onTap: () => undoRestore(copy.journal),
+            ),
+          if (homeWidget.supported)
+            const SettingsItem(
+              title: 'Automatic backup',
+              icon: Icons.cloud_done_outlined,
+              description:
+                  'When phone backup is on, Android saves your records to your Google account and can restore them after a reinstall.',
+            ),
+          if (j.records.isNotEmpty)
+            if (ref.watch(browserStorageKeptProvider).asData?.value
+                case final kept?)
+              SettingsItem(
+                title: 'Records in this browser',
+                icon: Icons.storage_rounded,
+                description: kept
+                    ? 'This browser keeps your records until you clear its data.'
+                    : 'This browser may clear your records if you do not open the app for a while. Export a backup regularly.',
+              ),
         ],
       ),
       SettingsGroup(
@@ -1967,19 +1988,58 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             'qada-backup-${dateKey(today)}.json',
             ref.read(journalProvider).requireValue.export(),
           );
-      if (saved && mounted) {
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              persist: false,
-              duration: const Duration(seconds: 4),
-              content: Text(
-                tr(context, 'Backup exported. Keep it somewhere safe.'),
-              ),
-            ),
-          );
+      if (saved) {
+        unawaited(ref.read(lastExportProvider.notifier).exported());
+        notify('Backup exported. Keep it somewhere safe.');
       }
+    });
+    if (mounted) setState(() => fileBusy = false);
+  }
+
+  void notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 4),
+          content: Text(tr(context, message)),
+        ),
+      );
+  }
+
+  /// Saves the stored text as it is when the journal cannot be opened.
+  Future<void> saveStoredCopy() async {
+    if (fileBusy) return;
+    setState(() => fileBusy = true);
+    await act(() async {
+      final stored = await (await ref.read(
+        databaseProvider.future,
+      )).rawJournal();
+      if (stored == null) throw StateError('No stored journal was found.');
+      final saved = await ref
+          .read(backupFilesProvider)
+          .write('qada-recovery-${dateKey(today)}.json', stored);
+      if (saved) notify('Copy saved. Keep it somewhere safe.');
+    });
+    if (mounted) setState(() => fileBusy = false);
+  }
+
+  Future<void> undoRestore(Journal previous) async {
+    if (fileBusy) return;
+    setState(() => fileBusy = true);
+    await act(() async {
+      if (!await confirm(
+        'Undo last restore?',
+        'Bring back ${previous.records.length} recorded days and ${previous.replacements.length} replacement entries? The current journal is kept, so you can switch back.',
+        label: 'Bring back',
+      )) {
+        return;
+      }
+      await controller.restore(previous);
+      if (mounted) setState(() => selectedDay = null);
+      notify('Previous journal is back.');
     });
     if (mounted) setState(() => fileBusy = false);
   }
@@ -1990,28 +2050,18 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     await act(() async {
       final contents = await ref.read(backupFilesProvider).read();
       if (contents == null) return;
-      final validated = Journal.decode(contents, ref.read(clockProvider)());
+      final validated = Journal.decode(contents);
       if (!mounted ||
           !await confirm(
             'Replace your journal?',
-            'Restore ${validated.records.length} recorded days and ${validated.replacements.length} replacement entries? All current records and settings will be replaced.',
+            'Restore ${validated.records.length} recorded days and ${validated.replacements.length} replacement entries? All current records and settings will be replaced. You can undo this in Settings.',
             label: 'Replace and restore',
           )) {
         return;
       }
       await controller.restore(validated);
-      if (mounted) {
-        setState(() => selectedDay = null);
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              persist: false,
-              duration: const Duration(seconds: 4),
-              content: Text(tr(context, 'Backup restored.')),
-            ),
-          );
-      }
+      if (mounted) setState(() => selectedDay = null);
+      notify('Backup restored.');
     });
     if (mounted) setState(() => fileBusy = false);
   }

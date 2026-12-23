@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'last_export.dart';
 import 'controller.dart';
 import 'database.dart';
 import 'main.dart' show QadaApp;
@@ -88,6 +89,14 @@ void main() {
   runApp(const DemoBootstrap());
 }
 
+class DemoLastExportStore extends LastExportStore {
+  const DemoLastExportStore();
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String value) async {}
+}
+
 class DemoBootstrap extends StatefulWidget {
   const DemoBootstrap({super.key});
   @override
@@ -127,6 +136,11 @@ class _DemoBootstrapState extends State<DemoBootstrap> {
         overrides: [
           databaseProvider.overrideWith((ref) async => snapshot.requireData),
           clockProvider.overrideWithValue(() => demoNow),
+          // The demo shares its browser origin with the real app.
+          lastExportStoreProvider.overrideWithValue(
+            const DemoLastExportStore(),
+          ),
+          browserStorageKeptProvider.overrideWith((ref) async => null),
           prayerTimesApiProvider.overrideWith((ref) {
             final api = DemoTimesApi();
             ref.onDispose(api.client.close);

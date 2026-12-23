@@ -40,7 +40,7 @@ void main() {
     await db.save(Journal(startDate: dayOnly(now)));
     await tester.pumpWidget(journalApp(db));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Qada').last);
+    await tester.tap(find.byTooltip(RegExp('^Qada')).last);
     await tester.pumpAndSettle();
     void fullWidthMetrics({required bool last}) {
       for (final label in [
@@ -79,7 +79,7 @@ void main() {
       try {
         await tester.pumpWidget(journalApp(db));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('History').last);
+        await tester.tap(find.byTooltip(RegExp('^History')).last);
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('history-date-2026-11-12')),
@@ -130,8 +130,8 @@ void main() {
         j = await db.load(now);
         expect(j.status(old, Prayer.subuh), PrayerStatus.performed);
         expect(j.status(old, Prayer.zohor), PrayerStatus.missed);
-        expect(Journal.decode(j.export(), now).toJson(), j.toJson());
-        await tester.tap(find.text('History').last);
+        expect(Journal.decode(j.export()).toJson(), j.toJson());
+        await tester.tap(find.byTooltip(RegExp('^History')).last);
         await tester.pumpAndSettle();
         expect(find.text('1 day needs review'), findsNothing);
         expect(

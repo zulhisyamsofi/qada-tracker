@@ -4,7 +4,6 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,30 +32,23 @@ internal data class SavedPrayerCalendar(val key: String, val timezone: String, v
 }
 
 internal object PrayerTimeStore {
-    private fun database(context: Context, writable: Boolean = false): SQLiteDatabase? {
-        val file = File(context.filesDir, "journal.sqlite")
-        if (!file.exists()) return null
-        return SQLiteDatabase.openDatabase(file.path, null, if (writable) SQLiteDatabase.OPEN_READWRITE else SQLiteDatabase.OPEN_READONLY)
-    }
-    private fun config(db: SQLiteDatabase): PrayerTimeConfig? = db.rawQuery("SELECT document FROM journal WHERE id = 1", null).use { cursor ->
-        if (!cursor.moveToFirst()) return@use null
-        val root = JSONObject(cursor.getString(0))
+    private fun config(db: SQLiteDatabase): PrayerTimeConfig? {
+        val root = JSONObject(JournalFile.document(db, "journal") ?: return null)
         PrayerExemptions.validate(root)
-        val settings = root.optJSONObject("prayerTimes") ?: return@use null
+        val settings = root.optJSONObject("prayerTimes") ?: return null
         val place = settings.getJSONObject("place")
         val lat = place.getDouble("latitude"); val lon = place.getDouble("longitude")
         require(lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0)
         val mask = if (settings.has("notificationMask")) settings.get("notificationMask").also { require(it is Int && it in 0..31) } as Int else 31
-        PrayerTimeConfig(place.getString("key"), place.getString("label"), lat, lon, settings.getBoolean("notifications"), mask, root)
+        return PrayerTimeConfig(place.getString("key"), place.getString("label"), lat, lon, settings.getBoolean("notifications"), mask, root)
     }
-    fun config(context: Context): PrayerTimeConfig? = try { database(context)?.use { config(it) } } catch (_: Exception) { null }
+    fun config(context: Context): PrayerTimeConfig? = try { JournalFile.openExisting(context)?.use { config(it) } } catch (_: Exception) { null }
     fun calendar(context: Context): SavedPrayerCalendar? = try {
-        database(context)?.use { calendar(it) }
+        JournalFile.openExisting(context)?.use { calendar(it) }
     } catch (_: Exception) { null }
 
-    internal fun calendar(db: SQLiteDatabase): SavedPrayerCalendar? = db.rawQuery("SELECT document FROM prayer_calendar WHERE id = 1", null).use { cursor ->
-        if (!cursor.moveToFirst()) null else parse(JSONObject(cursor.getString(0)))
-    }
+    internal fun calendar(db: SQLiteDatabase): SavedPrayerCalendar? =
+        JournalFile.document(db, "prayer_calendar")?.let { parse(JSONObject(it)) }
 
     fun parse(root: JSONObject): SavedPrayerCalendar {
         require(root.getInt("version") == 1)
@@ -80,7 +72,7 @@ internal object PrayerTimeStore {
     }
 
     fun save(context: Context, calendar: SavedPrayerCalendar): Boolean {
-        val db = database(context, true) ?: return false
+        val db = JournalFile.openExisting(context, writable = true) ?: return false
         db.use {
             db.beginTransaction()
             try {

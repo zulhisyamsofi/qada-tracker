@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier. Keep in step with data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="file" path="journal.sqlite" />
+    <include domain="file" path="journal.sqlite-journal" />
+</full-backup-content>

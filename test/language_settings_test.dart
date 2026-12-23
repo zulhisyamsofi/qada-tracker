@@ -7,7 +7,7 @@ import 'package:qada_tracker/controller.dart';
 import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/main.dart';
 import 'package:qada_tracker/model.dart';
-import 'package:qada_tracker/ui/glass.dart';
+import 'package:qada_tracker/ui/navigation_bar.dart';
 import 'support/prayer_times.dart';
 import 'theme_ui_test.dart' show fonts, capture, captureKey;
 
@@ -42,14 +42,11 @@ void main() {
       final j = Journal(startDate: now)
           .setStatuses(now, {Prayer.subuh: PrayerStatus.performed}, now)
           .copy(language: AppLanguage.ms);
-      expect(Journal.decode(j.export(), now).toJson(), j.toJson());
+      expect(Journal.decode(j.export()).toJson(), j.toJson());
       final legacy = j.toJson()..remove('language');
-      expect(Journal.decode(jsonEncode(legacy), now).language, AppLanguage.en);
+      expect(Journal.decode(jsonEncode(legacy)).language, AppLanguage.en);
       legacy['language'] = 'invalid';
-      expect(
-        () => Journal.decode(jsonEncode(legacy), now),
-        throwsFormatException,
-      );
+      expect(() => Journal.decode(jsonEncode(legacy)), throwsFormatException);
     },
   );
   testWidgets('language options fit a narrow screen with enlarged Malay text', (
@@ -94,30 +91,17 @@ void main() {
         try {
           await t.pumpWidget(app(db));
           await t.pumpAndSettle();
-          final nav = find.byType(GlassNavigationBar);
-          final outer = t.widget<GlassCard>(
-            find.ancestor(of: nav, matching: find.byType(GlassCard)).first,
-          );
-          final item = t.widget<AnimatedContainer>(
-            find
-                .descendant(of: nav, matching: find.byType(AnimatedContainer))
-                .first,
-          );
-          expect(
-            (item.decoration! as BoxDecoration).borderRadius,
-            BorderRadius.circular(outer.radius - 5),
-          );
-          final labels = find.descendant(of: nav, matching: find.byType(Text));
-          expect(
-            labels
-                .evaluate()
-                .map((e) => (e.widget as Text).data)
-                .where(
-                  (s) => ['Today', 'Qada', 'History', 'Settings'].contains(s),
-                )
-                .toList(),
-            ['Today', 'Qada', 'History', 'Settings'],
-          );
+          final nav = find.byType(AppNavigationBar);
+          Finder inNav(Finder matching) =>
+              find.descendant(of: nav, matching: matching);
+          // Only the open tab shows its name; the others keep it as a tooltip.
+          for (final tab in ['Today', 'Qada', 'History', 'Settings']) {
+            expect(inNav(find.byTooltip(tab)), findsOneWidget);
+            expect(
+              inNav(find.text(tab)),
+              tab == 'Today' ? findsOneWidget : findsNothing,
+            );
+          }
           expect(find.textContaining('Starts at'), findsNothing);
           await tap(t, find.byTooltip('Settings'));
           await tap(t, find.byKey(const ValueKey('app-language')));
@@ -151,10 +135,10 @@ void main() {
           await t.pumpAndSettle();
           expect(find.text('Pilihan'), findsOneWidget);
           await capture(t, 'language-settings-${mode.name}');
-          await t.tap(find.text('Hari Ini').last);
+          await t.tap(find.byTooltip(RegExp('^Hari Ini')).last);
           await t.pumpAndSettle();
           for (final tab in ['Sejarah', 'Qada', 'Hari Ini']) {
-            await tap(t, find.text(tab).last);
+            await tap(t, find.byTooltip(RegExp('^$tab')).last);
             expect(t.takeException(), isNull);
             await capture(
               t,
@@ -182,7 +166,7 @@ void main() {
           await t.pumpWidget(const SizedBox());
           await t.pumpWidget(app(db));
           await t.pumpAndSettle();
-          expect(find.text('Hari Ini').last, findsOneWidget);
+          expect(find.byTooltip(RegExp('^Hari Ini')).last, findsOneWidget);
           expect((await db.load(now)).language, AppLanguage.ms);
           expect((await db.load(now)).records, isEmpty);
         } finally {

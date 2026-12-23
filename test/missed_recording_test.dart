@@ -172,7 +172,7 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
-        await tap(t, find.text('History').last);
+        await tap(t, find.byTooltip(RegExp('^History')).last);
         final missed = missedButton(Prayer.isyak, day);
         await t.scrollUntilVisible(
           missed,

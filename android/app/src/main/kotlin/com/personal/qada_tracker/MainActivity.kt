@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var widgetChannel: MethodChannel? = null
+    private var journalChannel: JournalChannel? = null
     private var widgetReceiverRegistered = false
     private val widgetReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -29,6 +30,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        journalChannel = JournalChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         widgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qada_tracker/home_widget").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -48,6 +50,14 @@ class MainActivity : FlutterActivity() {
                     }
                     else -> result.notImplemented()
                 }
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qada_tracker/last_export").setMethodCallHandler { call, result ->
+            val prefs = getSharedPreferences("last_export", Context.MODE_PRIVATE)
+            when (call.method) {
+                "read" -> result.success(prefs.getString("date", null))
+                "write" -> { prefs.edit().putString("date", call.arguments as String).apply(); result.success(null) }
+                else -> result.notImplemented()
             }
         }
         val filter = IntentFilter(PrayerHomeWidget.JOURNAL_CHANGED)
@@ -117,6 +127,7 @@ class MainActivity : FlutterActivity() {
         permissionResult = null
         channel?.setMethodCallHandler(null)
         widgetChannel?.setMethodCallHandler(null)
+        journalChannel?.dispose()
         if (widgetReceiverRegistered) unregisterReceiver(widgetReceiver)
         widgetReceiverRegistered = false
         super.onDestroy()

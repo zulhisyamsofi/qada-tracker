@@ -12,6 +12,9 @@ enum AppTheme { system, light, dark }
 /// Screen design, chosen separately from light or dark mode.
 enum AppStyle { mintGrid, grid, ring, original }
 
+/// Colour combination, used by every [AppStyle] in light and dark mode.
+enum AppColor { mint, snow, sky, blue, teal, lime, navy, plum, sand }
+
 extension PrayerLabel on Prayer {
   String get label =>
       const ['Subuh', 'Zohor', 'Asar', 'Maghrib', 'Isyak'][index];
@@ -126,6 +129,7 @@ class Journal {
     // New databases and journals saved before themes existed use Mint grid;
     // see JournalDatabase.load and Journal.decode.
     this.style = AppStyle.original,
+    this.color = AppColor.mint,
     this.language = AppLanguage.en,
     this.reminderEnabled = false,
     this.reminderMinutes = 23 * 60,
@@ -151,6 +155,7 @@ class Journal {
   final List<QadaEntry> replacements;
   final AppTheme theme;
   final AppStyle style;
+  final AppColor color;
   final AppLanguage language;
   final bool reminderEnabled;
 
@@ -189,6 +194,7 @@ class Journal {
     List<QadaEntry>? replacements,
     AppTheme? theme,
     AppStyle? style,
+    AppColor? color,
     AppLanguage? language,
     bool? reminderEnabled,
     int? reminderMinutes,
@@ -203,6 +209,7 @@ class Journal {
     replacements: replacements ?? this.replacements,
     theme: theme ?? this.theme,
     style: style ?? this.style,
+    color: color ?? this.color,
     language: language ?? this.language,
     reminderEnabled: reminderEnabled ?? this.reminderEnabled,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
@@ -501,6 +508,7 @@ class Journal {
     'startDate': dateKey(startDate),
     'theme': theme.name,
     'style': style.name,
+    'color': color.name,
     'language': language.name,
     'reminderEnabled': reminderEnabled,
     'reminderMinutes': reminderMinutes,
@@ -515,9 +523,14 @@ class Journal {
     },
     'replacements': replacements.map((e) => e.toJson()).toList(),
   };
+
+  /// Compact text for the database; [export] is the readable backup file.
+  String encode() => jsonEncode(toJson());
   String export() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  static Journal decode(String source, DateTime now) {
+  /// Dates are never compared with the phone's clock. A wrong clock must not
+  /// lock the user out of records that were saved with a later date.
+  static Journal decode(String source) {
     try {
       final root = jsonDecode(source);
       if (root is! Map<String, dynamic> ||
@@ -534,7 +547,7 @@ class Journal {
           'Tracking pauses require backup version 2.',
         );
       }
-      if (start.isBefore(earliestJournalDay) || start.isAfter(dayOnly(now))) {
+      if (start.isBefore(earliestJournalDay) || start.year > 2200) {
         throw const FormatException('Invalid tracking start date.');
       }
       final rawStarting = root['starting'] as Map<String, dynamic>;
@@ -552,7 +565,7 @@ class Journal {
       final records = <String, Map<Prayer, PrayerStatus>>{};
       for (final e in (root['records'] as Map<String, dynamic>).entries) {
         final day = parseDay(e.key);
-        if (day.isBefore(earliestJournalDay) || day.isAfter(dayOnly(now))) {
+        if (day.isBefore(earliestJournalDay) || day.year > 2200) {
           throw const FormatException('Record date outside supported period.');
         }
         final row = e.value as Map<String, dynamic>;
@@ -585,8 +598,8 @@ class Journal {
             n is! int ||
             n <= 0 ||
             n > 1000000000 ||
-            dayOnly(time.toLocal()).isBefore(start) ||
-            dayOnly(time.toLocal()).isAfter(dayOnly(now))) {
+            time.isBefore(earliestJournalDay) ||
+            time.year > 2200) {
           throw const FormatException('Invalid replacement entry.');
         }
         if (e['missedDate'] != null && root['version'] != 3) {
@@ -614,6 +627,9 @@ class Journal {
         theme: AppTheme.values.byName(root['theme'] as String),
         style: AppStyle.values.byName(
           (root['style'] ?? AppStyle.mintGrid.name) as String,
+        ),
+        color: AppColor.values.byName(
+          (root['color'] ?? AppColor.mint.name) as String,
         ),
         language: AppLanguage.values.byName(
           (root['language'] ?? 'en') as String,

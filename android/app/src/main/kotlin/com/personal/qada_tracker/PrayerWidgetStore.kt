@@ -3,31 +3,19 @@ package com.personal.qada_tracker
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
-import java.io.File
 import java.util.Calendar
 
 internal enum class WidgetWriteResult { SAVED, CLEARED, STALE_DAY, BALANCE_CONFLICT, UNAVAILABLE, NOT_STARTED, EXEMPT }
 
 internal object PrayerWidgetStore {
-    private fun database(context: Context, writable: Boolean): SQLiteDatabase? {
-        val file = File(context.filesDir, "journal.sqlite")
-        // Opening the widget never creates or replaces a journal. First launch
-        // of Flutter owns schema initialization/migration and the start date.
-        if (!file.exists()) return null
-        return SQLiteDatabase.openDatabase(file.path, null,
-            if (writable) SQLiteDatabase.OPEN_READWRITE else SQLiteDatabase.OPEN_READONLY)
-    }
+    private fun read(db: SQLiteDatabase): JSONObject? = JournalFile.document(db, "journal")?.let { JSONObject(it) }
 
-    private fun read(db: SQLiteDatabase): JSONObject? = db.rawQuery(
-        "SELECT document FROM journal WHERE id = 1", null
-    ).use { cursor -> if (cursor.moveToFirst()) JSONObject(cursor.getString(0)) else null }
-
-    fun read(context: Context): JSONObject? = database(context, false)?.use { read(it) }
+    fun read(context: Context): JSONObject? = JournalFile.openExisting(context)?.use { read(it) }
 
     fun toggle(context: Context, prayer: String, expectedDay: String,
                 clock: () -> Calendar = { Calendar.getInstance() }): WidgetWriteResult {
         require(prayer in PrayerWidgetPolicy.prayers)
-        val db = database(context, true) ?: return WidgetWriteResult.UNAVAILABLE
+        val db = JournalFile.openExisting(context, writable = true) ?: return WidgetWriteResult.UNAVAILABLE
         db.use {
             db.beginTransaction()
             try {

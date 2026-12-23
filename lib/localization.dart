@@ -47,6 +47,15 @@ const malay = <String, String>{
   "Preferences": "Pilihan",
   "Prayer & tracking": "Solat & rekod",
   "Backups": "Sandaran",
+  "Last exported {value}": "Terakhir dieksport pada {value}",
+  "Automatic backup": "Sandaran automatik",
+  "When phone backup is on, Android saves your records to your Google account and can restore them after a reinstall.":
+      "Apabila sandaran telefon dihidupkan, Android menyimpan rekod anda ke akaun Google anda dan boleh memulihkannya selepas pemasangan semula.",
+  "Records in this browser": "Rekod dalam pelayar ini",
+  "This browser keeps your records until you clear its data.":
+      "Pelayar ini menyimpan rekod anda sehingga anda memadamkan datanya.",
+  "This browser may clear your records if you do not open the app for a while. Export a backup regularly.":
+      "Pelayar ini mungkin memadamkan rekod anda jika anda lama tidak membuka aplikasi. Eksport sandaran secara berkala.",
   "Tools & help": "Alat & bantuan",
   "Privacy & data": "Privasi & data",
   "Learn where records are stored and how to remove them.":
@@ -315,8 +324,20 @@ const malay = <String, String>{
   'Backup restored.': 'Sandaran dipulihkan.',
   'Replace your journal?': 'Gantikan jurnal anda?',
   'Replace and restore': 'Ganti dan pulihkan',
-  'Restore {value} recorded days and {value} replacement entries? All current records and settings will be replaced.':
-      'Pulihkan {value} hari rekod dan {value} entri penggantian? Semua rekod dan tetapan semasa akan diganti.',
+  'Restore {value} recorded days and {value} replacement entries? All current records and settings will be replaced. You can undo this in Settings.':
+      'Pulihkan {value} hari rekod dan {value} entri penggantian? Semua rekod dan tetapan semasa akan diganti. Anda boleh membatalkannya di Tetapan.',
+  'Save a copy': 'Simpan salinan',
+  'Copy saved. Keep it somewhere safe.':
+      'Salinan disimpan. Simpan di tempat yang selamat.',
+  'No stored journal was found.': 'Tiada jurnal tersimpan ditemui.',
+  'Undo last restore': 'Batalkan pemulihan terakhir',
+  'Undo last restore?': 'Batalkan pemulihan terakhir?',
+  'Bring back the journal replaced on {value}.':
+      'Kembalikan jurnal yang diganti pada {value}.',
+  'Bring back {value} recorded days and {value} replacement entries? The current journal is kept, so you can switch back.':
+      'Kembalikan {value} hari rekod dan {value} entri penggantian? Jurnal semasa disimpan, jadi anda boleh menukar semula.',
+  'Bring back': 'Kembalikan',
+  'Previous journal is back.': 'Jurnal sebelumnya telah dikembalikan.',
   'Export a backup regularly and keep it somewhere safe. Backups contain your personal prayer records in plain text. Restore replaces your current journal.':
       'Eksport sandaran secara berkala dan simpan dengan selamat. Sandaran mengandungi rekod solat peribadi dalam teks biasa. Pemulihan menggantikan jurnal semasa.',
   'Balance conflict': 'Konflik baki',
@@ -512,6 +533,16 @@ const malay = <String, String>{
       "Tekan ikon tetapan untuk bahasa, paparan, widget dan pemberitahuan, termasuk peringatan harian pada waktu pilihan jika ada solat wajib belum direkod.",
   ', all five prayers completed': ', kelima-lima solat selesai',
   'Theme': 'Tema',
+  'Colors': 'Warna',
+  'Mint and forest': 'Pudina dan hijau hutan',
+  'Blue and yellow': 'Biru dan kuning',
+  'Teal and mango': 'Biru kehijauan dan mangga',
+  'Green and lime': 'Hijau dan limau',
+  'Navy and pink': 'Biru laut dan merah jambu',
+  'Plum and lilac': 'Ungu dan lilac',
+  'Charcoal and sand': 'Arang dan pasir',
+  'White and mint': 'Putih dan pudina',
+  'White and blue': 'Putih dan biru',
   'Mint grid': 'Grid pudina',
   'Grid': 'Grid',
   'Ring': 'Lingkaran',
