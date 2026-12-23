@@ -7,7 +7,8 @@ import 'package:qada_tracker/ui/app_theme.dart';
 import 'package:qada_tracker/ui/color_combinations.dart';
 import 'package:qada_tracker/ui/navigation_bar.dart';
 import 'theme_ui_test.dart' show capture;
-import 'themes_test.dart' show close, mintFonts, mark, now, open, openTab, seed;
+import 'themes_test.dart'
+    show close, mark, mintFonts, now, open, openAppearance, openTab, seed;
 
 double contrast(Color a, Color b) {
   final x = a.computeLuminance(), y = b.computeLuminance();
@@ -121,12 +122,58 @@ void main() {
     }
   }
 
+  for (final (name, style, theme, color, language, size, scale) in [
+    ('mint', AppStyle.mintGrid, AppTheme.light, AppColor.mint, 'en', 390, 1.0),
+    ('grid', AppStyle.grid, AppTheme.light, AppColor.snow, 'en', 390, 1.0),
+    ('ring', AppStyle.ring, AppTheme.dark, AppColor.plum, 'en', 390, 1.0),
+    (
+      'original',
+      AppStyle.original,
+      AppTheme.light,
+      AppColor.sky,
+      'en',
+      390,
+      1.0,
+    ),
+    ('small', AppStyle.mintGrid, AppTheme.dark, AppColor.blue, 'ms', 320, 1.0),
+    ('large', AppStyle.mintGrid, AppTheme.light, AppColor.sky, 'ms', 320, 2.0),
+  ]) {
+    testWidgets('Appearance fits: $name', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final db = await open(
+        tester,
+        seed(
+          style,
+          theme: theme,
+        ).copy(color: color, language: AppLanguage.values.byName(language)),
+        size: Size(size.toDouble(), size == 390 ? 844 : 640),
+      );
+      await openTab(tester, language == 'ms' ? 'Tetapan' : 'Settings');
+      final row = find.text(language == 'ms' ? 'Penampilan' : 'Appearance');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await capture(tester, 'appearance-$name');
+      for (final value in AppColor.values) {
+        await tester.ensureVisible(
+          find.byKey(ValueKey('app-color-${value.name}')),
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await close(tester, db);
+    });
+  }
+
   testWidgets('Settings changes the colors without touching records', (
     tester,
   ) async {
     final db = await open(tester, seed(AppStyle.mintGrid));
     final before = await db.load(now);
     await openTab(tester, 'Settings');
+    expect(find.text('Mint grid · Mint and forest'), findsOneWidget);
+    await openAppearance(tester);
     final choice = find.byKey(const ValueKey('app-color-navy'));
     await tester.ensureVisible(choice);
     await tester.pumpAndSettle();
@@ -139,6 +186,9 @@ void main() {
       MintPalette.of(tester.element(choice))!.background,
       combinations[AppColor.navy]!.light.background,
     );
+    await tester.tapAt(const Offset(195, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Mint grid · Navy and pink'), findsOneWidget);
     await openTab(tester, 'Today');
     await tester.tap(mark(Prayer.asar));
     await tester.pumpAndSettle();

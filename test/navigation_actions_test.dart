@@ -285,6 +285,7 @@ void main() {
           await capture(t, 'settings-organized-${theme.name}');
           for (final title in [
             'Language / Bahasa',
+            'Appearance',
             'Dark mode',
             'Prayer times & location',
             'Menstrual period & tracking pause',
