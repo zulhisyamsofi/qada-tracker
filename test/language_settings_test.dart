@@ -42,14 +42,11 @@ void main() {
       final j = Journal(startDate: now)
           .setStatuses(now, {Prayer.subuh: PrayerStatus.performed}, now)
           .copy(language: AppLanguage.ms);
-      expect(Journal.decode(j.export(), now).toJson(), j.toJson());
+      expect(Journal.decode(j.export()).toJson(), j.toJson());
       final legacy = j.toJson()..remove('language');
-      expect(Journal.decode(jsonEncode(legacy), now).language, AppLanguage.en);
+      expect(Journal.decode(jsonEncode(legacy)).language, AppLanguage.en);
       legacy['language'] = 'invalid';
-      expect(
-        () => Journal.decode(jsonEncode(legacy), now),
-        throwsFormatException,
-      );
+      expect(() => Journal.decode(jsonEncode(legacy)), throwsFormatException);
     },
   );
   testWidgets('language options fit a narrow screen with enlarged Malay text', (

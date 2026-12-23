@@ -228,18 +228,17 @@ void main() {
     () {
       final old = Journal(startDate: dayOnly(now)).toJson()
         ..remove('walkthroughSeen');
-      expect(Journal.decode(jsonEncode(old), now).walkthroughSeen, isTrue);
+      expect(Journal.decode(jsonEncode(old)).walkthroughSeen, isTrue);
       final fresh = Journal(startDate: dayOnly(now), walkthroughSeen: false);
-      expect(Journal.decode(fresh.export(), now).walkthroughSeen, isFalse);
+      expect(Journal.decode(fresh.export()).walkthroughSeen, isFalse);
       expect(
         Journal.decode(
           fresh.copy(walkthroughSeen: true).export(),
-          now,
         ).walkthroughSeen,
         isTrue,
       );
       old['walkthroughSeen'] = 'false';
-      expect(() => Journal.decode(jsonEncode(old), now), throwsFormatException);
+      expect(() => Journal.decode(jsonEncode(old)), throwsFormatException);
     },
   );
 

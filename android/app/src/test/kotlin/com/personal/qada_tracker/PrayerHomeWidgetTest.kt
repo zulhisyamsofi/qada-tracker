@@ -150,14 +150,19 @@ class PrayerHomeWidgetTest {
         assertTrue(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity.getBooleanExtra(PrayerReminders.OPEN_TODAY, false))
     }
 
-    @Test fun invalidPrayerOrTrackingDateCannotModifyJournal() {
+    @Test fun invalidPrayerOrTrackingDateCannotModifyJournalButAnEarlierPhoneDateCan() {
         val root = journal()
         save(root)
         try { PrayerWidgetStore.toggle(context, "invalid", today) { clock() }; fail("Accepted invalid prayer") }
         catch (_: IllegalArgumentException) { }
         root.put("startDate", "2026-11-14")
         save(root)
-        try { PrayerWidgetStore.toggle(context, "subuh", today) { clock() }; fail("Wrote before tracking start") }
+        // The phone's date was moved back after tracking began: records stay usable.
+        assertEquals(WidgetWriteResult.SAVED, PrayerWidgetStore.toggle(context, "subuh", today) { clock() })
+        assertEquals("2026-11-14", PrayerWidgetStore.read(context)!!.getString("startDate"))
+        root.put("startDate", "not a date")
+        save(root)
+        try { PrayerWidgetStore.toggle(context, "subuh", today) { clock() }; fail("Accepted an invalid tracking date") }
         catch (_: IllegalArgumentException) { }
         assertEquals(root.toString(), PrayerWidgetStore.read(context)!!.toString())
     }

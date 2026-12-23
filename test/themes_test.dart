@@ -118,11 +118,11 @@ void main() {
 
   test('style survives backups; older journals open in Mint grid', () {
     final journal = seed(AppStyle.ring);
-    expect(Journal.decode(journal.export(), now).style, AppStyle.ring);
+    expect(Journal.decode(journal.export()).style, AppStyle.ring);
     final older = journal.toJson()..remove('style');
-    expect(Journal.decode(jsonEncode(older), now).style, AppStyle.mintGrid);
+    expect(Journal.decode(jsonEncode(older)).style, AppStyle.mintGrid);
     expect(
-      () => Journal.decode(jsonEncode({...older, 'style': 'neon'}), now),
+      () => Journal.decode(jsonEncode({...older, 'style': 'neon'})),
       throwsFormatException,
     );
   });

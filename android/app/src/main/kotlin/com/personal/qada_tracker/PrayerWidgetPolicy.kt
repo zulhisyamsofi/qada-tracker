@@ -28,7 +28,8 @@ internal object PrayerWidgetPolicy {
         PrayerExemptions.validate(root)
         require(validDay(date))
         val start = root.getString("startDate")
-        require(validDay(start) && start >= "1900-01-01" && start <= date)
+        // A start after today only means that the phone's date was changed.
+        require(validDay(start) && start >= "1900-01-01")
         root.getJSONObject("records")
     }
 

@@ -10,11 +10,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import android.util.Log
 import org.json.JSONObject
-import java.io.File
 import java.util.Calendar
 
 internal object PrayerReminders {
@@ -94,18 +92,11 @@ internal object PrayerReminders {
     }
 
     private fun journal(context: Context): JSONObject? {
-        // path_provider's Android application-support directory is Context.filesDir.
-        val file = File(context.filesDir, "journal.sqlite")
-        if (!file.exists()) return null
         return try {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                db.rawQuery("SELECT document FROM journal WHERE id = 1", null).use { cursor ->
-                    if (!cursor.moveToFirst()) null else JSONObject(cursor.getString(0)).takeIf {
-                    PrayerExemptions.validate(it)
-                    it.optInt("version") in 1..3 && it.optJSONObject("records") != null &&
-                        (!it.has("reminderMinutes") || (it.opt("reminderMinutes") is Int && it.getInt("reminderMinutes") in 0..1439))
-                    }
-                }
+            PrayerWidgetStore.read(context)?.takeIf {
+                PrayerExemptions.validate(it)
+                it.optInt("version") in 1..3 && it.optJSONObject("records") != null &&
+                    (!it.has("reminderMinutes") || (it.opt("reminderMinutes") is Int && it.getInt("reminderMinutes") in 0..1439))
             }
         } catch (error: Exception) {
             // Never guess that missing/unreadable data means the user missed prayers.

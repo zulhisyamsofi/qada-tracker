@@ -163,20 +163,17 @@ void main() {
     final old = Journal(startDate: dayOnly(now)).toJson()
       ..remove('prayerTimes');
     expect(
-      Journal.decode(jsonEncode(old), now).prayerTimes.place.id,
+      Journal.decode(jsonEncode(old)).prayerTimes.place.id,
       'kuala_lumpur',
     );
-    expect(
-      Journal.decode(jsonEncode(old), now).prayerTimes.notifications,
-      isFalse,
-    );
+    expect(Journal.decode(jsonEncode(old)).prayerTimes.notifications, isFalse);
     final journal = Journal(startDate: dayOnly(now)).copy(
       prayerTimes: PrayerTimeSettings(
         place: malaysiaPlaces.last,
         notifications: true,
       ),
     );
-    expect(Journal.decode(journal.export(), now).toJson(), journal.toJson());
+    expect(Journal.decode(journal.export()).toJson(), journal.toJson());
     old['prayerTimes'] = {
       'place': {
         'id': 'bad',
@@ -187,7 +184,7 @@ void main() {
       },
       'notifications': true,
     };
-    expect(() => Journal.decode(jsonEncode(old), now), throwsFormatException);
+    expect(() => Journal.decode(jsonEncode(old)), throwsFormatException);
   });
   test(
     'calendar persistence refuses a response from a previous place',
