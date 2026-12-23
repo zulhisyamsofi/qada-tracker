@@ -2,7 +2,7 @@
 
 Each version tag identifies one feature edition.
 
-## Unreleased — Safer records
+## v1.39.0 — Safer records
 
 - **Saving:** the app, home-screen widget, and alarms now share Android's own database library. Before, the app carried a second copy, and the two could cancel each other's file locks while saving. Existing records stay in place.
 - **Wrong phone date:** the journal opens even when the phone's date is earlier than the newest record.
