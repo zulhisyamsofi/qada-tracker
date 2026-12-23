@@ -43,6 +43,48 @@ const combinations =
           onFill: Color(0xff07301f),
         ),
       ),
+      AppColor.snow: (
+        label: 'White and mint',
+        light: Combination(
+          background: Color(0xfff7fbf8),
+          soft: Color(0xffdcf3e7),
+          line: Color(0xff8fc4aa),
+          muted: Color(0xff40604f),
+          ink: Color(0xff10301f),
+          fill: Color(0xff17694a),
+          onFill: Color(0xffffffff),
+        ),
+        dark: Combination(
+          background: Color(0xff121614),
+          soft: Color(0xff222926),
+          line: Color(0xff47524c),
+          muted: Color(0xffaebdb5),
+          ink: Color(0xfff1f6f3),
+          fill: Color(0xff98ebc4),
+          onFill: Color(0xff07301f),
+        ),
+      ),
+      AppColor.sky: (
+        label: 'White and blue',
+        light: Combination(
+          background: Color(0xfff8fafd),
+          soft: Color(0xffe0eafa),
+          line: Color(0xff9db4da),
+          muted: Color(0xff46566f),
+          ink: Color(0xff14233f),
+          fill: Color(0xff1f4fa8),
+          onFill: Color(0xffffffff),
+        ),
+        dark: Combination(
+          background: Color(0xff121418),
+          soft: Color(0xff23272f),
+          line: Color(0xff4a515e),
+          muted: Color(0xffb2bbc9),
+          ink: Color(0xfff2f5fa),
+          fill: Color(0xffa9c8ff),
+          onFill: Color(0xff10244a),
+        ),
+      ),
       AppColor.blue: (
         label: 'Blue and yellow',
         light: Combination(

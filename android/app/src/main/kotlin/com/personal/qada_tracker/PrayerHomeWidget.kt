@@ -127,6 +127,14 @@ class PrayerHomeWidget : AppWidgetProvider() {
 
         /** Colours match lib/ui/color_combinations.dart. */
         private fun combination(color: String?, dark: Boolean) = when (color) {
+            "snow" -> if (dark)
+                flat(R.drawable.widget_snow_panel_dark, R.drawable.widget_snow_box_dark, R.drawable.widget_snow_done_dark, true, ink = "#F1F6F3", muted = "#AEBDB5", doneInk = "#07301F")
+            else
+                flat(R.drawable.widget_snow_panel_light, R.drawable.widget_snow_box_light, R.drawable.widget_snow_done_light, false, ink = "#10301F", muted = "#40604F", doneInk = "#FFFFFF")
+            "sky" -> if (dark)
+                flat(R.drawable.widget_sky_panel_dark, R.drawable.widget_sky_box_dark, R.drawable.widget_sky_done_dark, true, ink = "#F2F5FA", muted = "#B2BBC9", doneInk = "#10244A")
+            else
+                flat(R.drawable.widget_sky_panel_light, R.drawable.widget_sky_box_light, R.drawable.widget_sky_done_light, false, ink = "#14233F", muted = "#46566F", doneInk = "#FFFFFF")
             "blue" -> if (dark)
                 flat(R.drawable.widget_blue_panel_dark, R.drawable.widget_blue_box_dark, R.drawable.widget_blue_done_dark, true, ink = "#F3F6FF", muted = "#B3C0E2", doneInk = "#12204A")
             else

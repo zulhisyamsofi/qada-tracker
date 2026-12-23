@@ -538,6 +538,8 @@ const malay = <String, String>{
   'Navy and pink': 'Biru laut dan merah jambu',
   'Plum and lilac': 'Ungu dan lilac',
   'Charcoal and sand': 'Arang dan pasir',
+  'White and mint': 'Putih dan pudina',
+  'White and blue': 'Putih dan biru',
   'Mint grid': 'Grid pudina',
   'Grid': 'Grid',
   'Ring': 'Lingkaran',

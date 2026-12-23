@@ -13,7 +13,7 @@ enum AppTheme { system, light, dark }
 enum AppStyle { mintGrid, grid, ring, original }
 
 /// Colour combination, used by every [AppStyle] in light and dark mode.
-enum AppColor { mint, blue, teal, lime, navy, plum, sand }
+enum AppColor { mint, snow, sky, blue, teal, lime, navy, plum, sand }
 
 extension PrayerLabel on Prayer {
   String get label =>

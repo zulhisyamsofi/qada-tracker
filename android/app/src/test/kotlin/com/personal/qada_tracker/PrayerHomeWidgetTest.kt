@@ -220,13 +220,13 @@ class PrayerHomeWidgetTest {
         }
         // Every other combination draws in both modes, on its own background.
         val panels = mutableSetOf<Int>()
-        for (color in listOf("blue", "teal", "lime", "navy", "plum", "sand")) for (theme in listOf("light", "dark")) {
+        for (color in listOf("snow", "sky", "blue", "teal", "lime", "navy", "plum", "sand")) for (theme in listOf("light", "dark")) {
             root.put("color", color).put("theme", theme)
             val view = PrayerHomeWidget.views(context, 79, root, clock()).apply(context, FrameLayout(context))
             capture(view, "widget-color-$color-$theme", 360, 88)
             panels += shadowOf(view.findViewById<View>(R.id.widget_root).background).createdFromResId
         }
-        assertEquals(12, panels.size)
+        assertEquals(16, panels.size)
     }
 
     @Test fun remoteViewsRenderFiveAccessibleButtonsInBothThemes() {
