@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../model.dart';
 import 'app_theme.dart';
 import 'color_combinations.dart';
+import 'motion.dart';
 
 class RingSegment {
   const RingSegment({
@@ -25,7 +27,10 @@ class RingSegment {
 }
 
 /// A segmented ring that starts at twelve o'clock and runs clockwise.
-class PrayerRing extends StatelessWidget {
+///
+/// A segment that changes colour fills clockwise, and a single outlined
+/// segment passes its outline on by gliding along the ring.
+class PrayerRing extends StatefulWidget {
   const PrayerRing({
     required this.segments,
     required this.size,
@@ -34,17 +39,99 @@ class PrayerRing extends StatelessWidget {
     this.gap = 5,
     this.onTap,
     this.child,
+    this.drawIn = false,
+    this.wave = 0,
+    this.delay = 0,
     super.key,
   });
   final List<RingSegment> segments;
   final double size;
 
+  /// Draws the ring clockwise when first shown.
+  final bool drawIn;
+
+  /// A swell runs around the ring each time this changes.
+  final int wave;
+
+  /// Milliseconds before a colour change starts.
+  final int delay;
+
   /// Radius, stroke, and gap (degrees) on a 400-unit canvas.
   final double radius, stroke, gap;
   final ValueChanged<int>? onTap;
   final Widget? child;
+  @override
+  State<PrayerRing> createState() => _PrayerRingState();
+}
+
+class _PrayerRingState extends State<PrayerRing> with TickerProviderStateMixin {
+  static const changeTime = 520;
+  // Created on first use: History draws a small ring for every day.
+  AnimationController? change, draw, swell;
+  List<RingSegment>? previous;
+  Object? palette;
+  bool started = false;
+
+  /// Colours that change together mean a new theme, not a new record.
+  Object? get _palette {
+    final mint = MintPalette.of(context);
+    return mint == null ? null : (mint.style, mint.fill, mint.soft, mint.line);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (started) return;
+    started = true;
+    palette = _palette;
+    if (widget.drawIn && !Motion.off(context)) {
+      draw = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 800),
+      )..forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(PrayerRing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = _palette;
+    final themed = next != palette;
+    palette = next;
+    final before = oldWidget.segments, after = widget.segments;
+    if (themed || before.length != after.length || Motion.off(context)) {
+      change?.value = 1;
+      previous = null;
+    } else if ([
+      for (var i = 0; i < after.length; i++)
+        if (before[i].color != after[i].color ||
+            before[i].weight != after[i].weight ||
+            before[i].outlined != after[i].outlined)
+          i,
+    ].isNotEmpty) {
+      previous = before;
+      (change ??= AnimationController(vsync: this))
+        ..duration = Duration(milliseconds: widget.delay + changeTime)
+        ..forward(from: 0);
+    }
+    if (oldWidget.wave != widget.wave && !Motion.off(context)) {
+      (swell ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1500),
+      )).forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    change?.dispose();
+    draw?.dispose();
+    swell?.dispose();
+    super.dispose();
+  }
 
   int? _segmentAt(Offset position) {
+    final PrayerRing(:segments, :size, :radius, :stroke) = widget;
     final scale = size / 400;
     final offset = (position - Offset(size / 2, size / 2)) / scale;
     if ((offset.distance - radius).abs() > stroke / 2 + 8) return null;
@@ -58,24 +145,45 @@ class PrayerRing extends StatelessWidget {
     return segments.length - 1;
   }
 
+  _RingPainter _painter(BuildContext context) {
+    final theme = Theme.of(context);
+    final controller = change;
+    final old = previous;
+    final moving = controller != null && !controller.isCompleted && old != null;
+    final wait = widget.delay / (widget.delay + changeTime);
+    return _RingPainter(
+      segments: widget.segments,
+      previous: moving ? old : null,
+      progress: moving
+          ? ((controller.value - wait) / (1 - wait)).clamp(0, 1)
+          : 1,
+      drawn: Curves.easeInOutCubic.transform(draw?.value ?? 1),
+      swell: swell?.value ?? 1,
+      radius: widget.radius,
+      stroke: widget.stroke,
+      gap: widget.gap,
+      outline: theme.colorScheme.onSurface,
+      fontFamily: theme.textTheme.bodyMedium?.fontFamily,
+      textScale: MediaQuery.textScalerOf(
+        context,
+      ).clamp(maxScaleFactor: 1.2).scale(1),
+      onTap: widget.onTap,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ring = CustomPaint(
-      size: Size.square(size),
-      painter: _RingPainter(
-        segments: segments,
-        radius: radius,
-        stroke: stroke,
-        gap: gap,
-        outline: theme.colorScheme.onSurface,
-        fontFamily: theme.textTheme.bodyMedium?.fontFamily,
-        textScale: MediaQuery.textScalerOf(
-          context,
-        ).clamp(maxScaleFactor: 1.2).scale(1),
-        onTap: onTap,
-      ),
-    );
+    final PrayerRing(:size, :radius, :stroke, :onTap, :child) = widget;
+    final animations = [?change, ?draw, ?swell];
+    final ring = animations.isEmpty
+        ? CustomPaint(size: Size.square(size), painter: _painter(context))
+        : AnimatedBuilder(
+            animation: Listenable.merge(animations),
+            builder: (context, _) => CustomPaint(
+              size: Size.square(size),
+              painter: _painter(context),
+            ),
+          );
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -89,7 +197,7 @@ class PrayerRing extends StatelessWidget {
               excludeFromSemantics: true,
               onTapUp: (details) {
                 final index = _segmentAt(details.localPosition);
-                if (index != null) onTap!(index);
+                if (index != null) onTap(index);
               },
               child: ring,
             ),
@@ -109,6 +217,10 @@ class PrayerRing extends StatelessWidget {
 class _RingPainter extends CustomPainter {
   _RingPainter({
     required this.segments,
+    required this.previous,
+    required this.progress,
+    required this.drawn,
+    required this.swell,
     required this.radius,
     required this.stroke,
     required this.gap,
@@ -118,6 +230,10 @@ class _RingPainter extends CustomPainter {
     required this.onTap,
   });
   final List<RingSegment> segments;
+
+  /// The segments being replaced, and how far along that is.
+  final List<RingSegment>? previous;
+  final double progress, drawn, swell;
   final double radius, stroke, gap, textScale;
   final Color outline;
   final String? fontFamily;
@@ -133,44 +249,102 @@ class _RingPainter extends CustomPainter {
     }
   }
 
+  /// The segment as drawn now, part of the way through a change of size.
+  double _weight(int i) => previous == null
+      ? segments[i].weight
+      : lerpDouble(
+          previous![i].weight,
+          segments[i].weight,
+          Curves.easeInOutCubic.transform(progress),
+        )!;
+
+  static int? _onlyOutlined(List<RingSegment> list) {
+    final first = list.indexWhere((s) => s.outlined);
+    return first >= 0 && first == list.lastIndexWhere((s) => s.outlined)
+        ? first
+        : null;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(size.width / 400);
-    for (final (i, start, sweep) in _arcs) {
+    final total = [
+      for (var i = 0; i < segments.length; i++) _weight(i),
+    ].fold(0.0, (sum, w) => sum + w);
+    final end = drawn * 2 * math.pi;
+    final paint = Paint()..style = PaintingStyle.stroke;
+    void arc(double radius, double from, double sweep, double width, Color c) {
+      if (sweep <= 0) return;
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: radius),
+        from - math.pi / 2,
+        sweep,
+        false,
+        paint
+          ..strokeWidth = width
+          ..color = c,
+      );
+    }
+
+    // One outline that moves between segments glides the short way round.
+    final now = _onlyOutlined(segments);
+    final before = previous == null ? null : _onlyOutlined(previous!);
+    final gliding =
+        onTap != null && now != null && before != null && now != before;
+    final fill = Curves.easeInOutCubic.transform(progress);
+    var start = 0.0;
+    for (var i = 0; i < segments.length; i++) {
       final segment = segments[i];
+      final sweep = _weight(i) / total * 2 * math.pi;
       final space = segments.length == 1
           ? 0.0
           : math.min(gap * math.pi / 180, sweep * .24);
-      final from = start + space / 2 - math.pi / 2, arc = sweep - space;
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = segment.color;
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset.zero, radius: radius),
-        from,
-        arc,
-        false,
-        paint,
+      final from = start + space / 2;
+      final length = math.min(sweep - space, end - from);
+      final old = previous?[i];
+      final changing = old != null && old.color != segment.color;
+      // The changed segment swells once, and a wave passes each in turn.
+      final turn = ((swell * 1.5 - .5 - i / segments.length * .6) / .4).clamp(
+        0.0,
+        1.0,
       );
-      if (segment.outlined) {
-        canvas.drawArc(
-          Rect.fromCircle(center: Offset.zero, radius: radius + stroke / 2 + 7),
-          from,
-          arc,
-          false,
-          paint
-            ..strokeWidth = 5
-            ..color = outline,
+      final width =
+          stroke +
+          (changing ? math.sin(progress * math.pi) * 9 : 0) +
+          math.sin(turn * math.pi) * 14;
+      if (changing) {
+        arc(radius, from, length, width, old.color);
+        arc(radius, from, length * fill, width, segment.color);
+      } else {
+        arc(radius, from, length, width, segment.color);
+      }
+      if (segment.outlined && !gliding) {
+        arc(radius + stroke / 2 + 7, from, length, 5, outline);
+      }
+      if (gliding && i == now) {
+        var distance = (before - now) * 2 * math.pi / segments.length;
+        if (distance > math.pi) distance -= 2 * math.pi;
+        if (distance < -math.pi) distance += 2 * math.pi;
+        arc(
+          radius + stroke / 2 + 7,
+          from + distance * (1 - fill),
+          length,
+          5,
+          outline,
         );
       }
-      if (segment.label != null) {
-        final middle = start + sweep / 2;
+      final middle = start + sweep / 2;
+      if (segment.label != null && middle < end) {
         // Text in the lower half runs the other way so it stays upright.
         final flipped = math.cos(middle) < 0;
         final outer = radius + 10, inner = radius - 11;
+        final color = Color.lerp(
+          old?.textColor ?? segment.textColor ?? outline,
+          segment.textColor ?? outline,
+          fill,
+        )!;
         _curvedText(
           canvas,
           segment.label!,
@@ -179,7 +353,7 @@ class _RingPainter extends CustomPainter {
           flipped,
           19,
           FontWeight.w700,
-          segment.textColor ?? outline,
+          color,
         );
         if (segment.detail != null) {
           _curvedText(
@@ -190,10 +364,11 @@ class _RingPainter extends CustomPainter {
             flipped,
             15,
             FontWeight.w600,
-            segment.textColor ?? outline,
+            color,
           );
         }
       }
+      start += sweep;
     }
     canvas.restore();
   }
