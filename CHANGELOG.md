@@ -2,6 +2,14 @@
 
 Each version tag identifies one feature edition.
 
+## v1.43.0 — Older qada
+
+**Qada → Add older qada** records prayers owed from before you started using the app. Enter a number for each prayer, or choose a From and To month and let the app count the days. Exempt days each month can be left out, and prayers already recorded in History are never counted twice.
+
+Each prayer then has one **Before (start date)** row on Qada. **Made up** takes one off, with Undo, and **Edit older qada** corrects what is left. Counts in the thousands now have separators.
+
+Older starting counts from earlier versions, which were read-only, use the same row. Backups keep the same format.
+
 ## v1.42.0 — Animations
 
 - **Today:** the screen assembles itself when the app opens. Done fills from the middle, draws its check mark, and releases a small burst. Missed sends a "+1" to the Qada icon, which turns as it lands. Rings fill clockwise, counts roll, and a wave runs through all five prayers when the last one is performed.
