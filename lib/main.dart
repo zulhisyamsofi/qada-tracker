@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'about_page.dart';
 import 'backup.dart';
 import 'last_export.dart';
 import 'controller.dart';
@@ -2151,11 +2152,13 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             description: 'A guided tour of the screens and controls.',
             onTap: startWalkthrough,
           ),
-          const SettingsItem(
-            title: 'Personal edition',
+          SettingsItem(
+            title: 'About',
             icon: Icons.info_outline_rounded,
-            description:
-                'Prayer times from WaktuSolat / JAKIM. Cloud sync is not enabled.',
+            description: 'Disclaimer, privacy, and licenses.',
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (context) => const AboutPage()),
+            ),
           ),
         ],
       ),

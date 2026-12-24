@@ -64,9 +64,6 @@ const malay = <String, String>{
   "This browser may clear your records if you do not open the app for a while. Export a backup regularly.":
       "Pelayar ini mungkin memadamkan rekod anda jika anda lama tidak membuka aplikasi. Eksport sandaran secara berkala.",
   "Tools & help": "Alat & bantuan",
-  "Personal edition": "Edisi peribadi",
-  "Prayer times from WaktuSolat / JAKIM. Cloud sync is not enabled.":
-      "Waktu solat daripada WaktuSolat / JAKIM. Penyegerakan awan tidak diaktifkan.",
   "Save a copy of your journal and settings.":
       "Simpan salinan jurnal dan tetapan anda.",
   "Replace this journal with a saved backup.":
@@ -384,8 +381,6 @@ const malay = <String, String>{
       "Sejarah dibuka pada tarikh semalam untuk menyemak dan membetulkan hari terdahulu. Lencana merah mengira hari dengan solat belum direkod; bulatan merah menandakan tarikhnya. Tekan tarikh hari ini untuk kembali ke Hari Ini.",
   "Optional history before tracking began. Saving a prayer adds this day only; other earlier dates stay outside your totals.":
       "Sejarah pilihan sebelum mula merekod. Menyimpan solat hanya menambah hari ini; tarikh terdahulu yang lain tidak termasuk dalam jumlah anda.",
-  "Personal edition\nPrayer times from WaktuSolat / JAKIM. Cloud sync is not enabled.":
-      "Edisi peribadi\nWaktu solat daripada WaktuSolat / JAKIM. Penyegerakan awan tidak diaktifkan.",
   "Prayer times appear beside each prayer. Tap the gear, then Prayer times & location in Settings to choose a Malaysian place or use your device location.":
       "Waktu dipaparkan di sebelah setiap solat. Tekan ikon tetapan, kemudian Waktu solat & lokasi untuk memilih tempat di Malaysia atau lokasi peranti.",
   "Progress shows weekly and monthly prayers performed, fully completed days, qada replacements, and unrecorded prayers.":
@@ -604,4 +599,37 @@ const malay = <String, String>{
       'Pilih solat untuk melihat tarikh tertinggal, yang terbaharu dahulu. Tekan Sudah qada selepas menunaikan qada.',
   'Owe prayers from before you started? Enter them with Add older qada. Qada also shows what you made up, and unrecorded prayers never add to it.':
       'Ada solat yang perlu diqada sebelum anda mula? Masukkannya dengan Tambah qada terdahulu. Qada juga menunjukkan solat yang sudah diqada, dan solat belum direkod tidak menambahnya.',
+  'About': 'Perihal',
+  'Prayer times': 'Waktu solat',
+  'Disclaimer, privacy, and licenses.': 'Penafian, privasi dan lesen.',
+  'Please note': 'Sila ambil perhatian',
+  'Privacy': 'Privasi',
+  'Copyright': 'Hak cipta',
+  'View licenses': 'Lihat lesen',
+  'Qada Tracker is provided as it is. There is no promise that it is accurate, always available, or free of errors, and you use it at your own risk.':
+      'Qada Tracker disediakan seadanya. Tiada jaminan bahawa aplikasi ini tepat, sentiasa tersedia atau bebas daripada ralat, dan anda menggunakannya atas risiko sendiri.',
+  'Qada counts depend on what you enter, and counts worked out from dates are estimates. Prayer times can be wrong or out of date, so check them with your local mosque or e-Solat.':
+      'Jumlah qada bergantung pada maklumat yang anda masukkan, dan jumlah yang dikira daripada tarikh ialah anggaran. Waktu solat boleh jadi salah atau lapuk, jadi semaklah dengan masjid setempat atau e-Solat.',
+  'Records can be lost, so export a backup regularly.':
+      'Rekod boleh hilang, jadi eksport sandaran secara berkala.',
+  'The app does not give religious or medical advice. For questions about your own prayers, ask a qualified religious teacher.':
+      'Aplikasi ini tidak memberikan nasihat agama atau perubatan. Untuk persoalan tentang solat anda, rujuk guru agama yang bertauliah.',
+  'As far as the law allows, the developer is not responsible for any loss that comes from using the app. Nothing here takes away rights that the law gives you.':
+      'Setakat yang dibenarkan oleh undang-undang, pembangun tidak bertanggungjawab atas sebarang kerugian akibat penggunaan aplikasi ini. Kenyataan ini tidak menjejaskan hak anda di sisi undang-undang.',
+  'Prayer times come from the WaktuSolat API, which uses JAKIM timetables. Qada Tracker is an independent app. It is not affiliated with or endorsed by JAKIM or WaktuSolat.':
+      'Waktu solat diperoleh daripada API WaktuSolat yang menggunakan jadual JAKIM. Qada Tracker ialah aplikasi bebas. Aplikasi ini tidak bergabung dengan atau disokong oleh JAKIM atau WaktuSolat.',
+  'Your prayer records, qada, period dates, settings, and chosen place are kept on this device. The app has no account, ads, or analytics, and the developer cannot see your records.':
+      'Rekod solat, qada, tarikh haid, tetapan dan tempat pilihan anda disimpan pada peranti ini. Aplikasi ini tiada akaun, iklan atau analitik, dan pembangun tidak dapat melihat rekod anda.',
+  'To find prayer times, the app sends the coordinates of your chosen place to WaktuSolat, which can also see your IP address. Your device location is used only if you ask for it, and is rounded to about 100 metres. Your records are never sent to it.':
+      'Untuk mendapatkan waktu solat, aplikasi menghantar koordinat tempat pilihan anda kepada WaktuSolat, yang juga boleh melihat alamat IP anda. Lokasi peranti digunakan hanya jika anda memintanya, dan dibundarkan kepada kira-kira 100 meter. Rekod anda tidak dihantar kepadanya.',
+  'GitHub hosts this web app and can see your IP address. Clearing the site data in your browser deletes your records.':
+      'GitHub mengehos aplikasi web ini dan boleh melihat alamat IP anda. Memadamkan data laman dalam pelayar akan memadamkan rekod anda.',
+  'When phone backup is on, Android also saves your records to your Google account. Uninstalling the app deletes them from this phone, but a copy may stay in that account.':
+      'Apabila sandaran telefon dihidupkan, Android turut menyimpan rekod anda ke akaun Google anda. Menyahpasang aplikasi akan memadamkan rekod daripada telefon ini, tetapi satu salinan mungkin kekal dalam akaun itu.',
+  'Exported backups are not encrypted. They can include your period dates and place, so keep them private.':
+      'Sandaran yang dieksport tidak disulitkan. Failnya mungkin mengandungi tarikh haid dan tempat anda, jadi simpanlah dengan selamat.',
+  'For questions about privacy, contact Hisyam Sofi at github.com/zulhisyamsofi. The full privacy notice is at github.com/zulhisyamsofi/qada-tracker, in PRIVACY.md.':
+      'Untuk pertanyaan tentang privasi, hubungi Hisyam Sofi di github.com/zulhisyamsofi. Notis privasi penuh terdapat di github.com/zulhisyamsofi/qada-tracker, dalam fail PRIVACY.md.',
+  '© 2026 Hisyam Sofi. All rights reserved. Fonts and other parts made by others keep their own licenses.':
+      '© 2026 Hisyam Sofi. Hak cipta terpelihara. Fon dan bahagian lain yang dibuat oleh pihak lain kekal di bawah lesen masing-masing.',
 };
