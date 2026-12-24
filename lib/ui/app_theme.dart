@@ -64,17 +64,49 @@ class MintPalette extends ThemeExtension<MintPalette> {
   @override
   MintPalette copyWith() => this;
   @override
-  MintPalette lerp(MintPalette? other, double t) =>
-      t < .5 || other == null ? this : other;
+  MintPalette lerp(MintPalette? other, double t) {
+    if (other == null || identical(this, other)) return this;
+    Color mix(Color Function(MintPalette) color) =>
+        Color.lerp(color(this), color(other), t)!;
+    return MintPalette._(
+      style: t < .5 ? style : other.style,
+      background: mix((p) => p.background),
+      ink: mix((p) => p.ink),
+      muted: mix((p) => p.muted),
+      line: mix((p) => p.line),
+      soft: mix((p) => p.soft),
+      fill: mix((p) => p.fill),
+      onFill: mix((p) => p.onFill),
+      missed: mix((p) => p.missed),
+      onMissed: mix((p) => p.onMissed),
+    );
+  }
 }
 
 abstract final class QadaTheme {
+  static final _built = <Object, ThemeData>{};
+
+  /// The same choices return the same theme. A new one after every saved
+  /// prayer would restart the theme transition and rebuild the whole app
+  /// while the prayer's own animation runs.
   static ThemeData build(
     Brightness brightness, {
     bool highContrast = false,
     AppStyle style = AppStyle.original,
     AppColor color = AppColor.mint,
-  }) {
+  }) => _built[(brightness, highContrast, style, color)] ??= _build(
+    brightness,
+    highContrast,
+    style,
+    color,
+  );
+
+  static ThemeData _build(
+    Brightness brightness,
+    bool highContrast,
+    AppStyle style,
+    AppColor color,
+  ) {
     final dark = brightness == Brightness.dark;
     final tint = Tint(color, brightness);
     final mint = style == AppStyle.original
