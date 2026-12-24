@@ -3,6 +3,7 @@ import '../localization.dart';
 import '../model.dart';
 import 'app_theme.dart';
 import 'color_combinations.dart';
+import 'motion.dart';
 import 'prayer_ring.dart';
 
 const styleLabels = {
@@ -149,31 +150,37 @@ class _Option extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              width: selected ? 2.5 : 1,
-              color: selected ? scheme.primary : scheme.outlineVariant,
-            ),
-          ),
-          child: Column(
-            children: [
-              child,
-              const SizedBox(height: 6),
-              Text(
-                tr(context, label),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.2,
-                  color: scheme.onSurface,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
+        child: Bump(
+          trigger: selected,
+          when: selected,
+          scale: .06,
+          child: AnimatedContainer(
+            duration: Motion.ms(context, 220),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                width: selected ? 2.5 : 1,
+                color: selected ? scheme.primary : scheme.outlineVariant,
               ),
-            ],
+            ),
+            child: Column(
+              children: [
+                child,
+                const SizedBox(height: 6),
+                Text(
+                  tr(context, label),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.2,
+                    color: scheme.onSurface,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

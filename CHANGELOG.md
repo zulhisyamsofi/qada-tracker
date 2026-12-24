@@ -2,6 +2,14 @@
 
 Each version tag identifies one feature edition.
 
+## v1.42.0 — Animations
+
+- **Today:** the screen assembles itself when the app opens. Done fills from the middle, draws its check mark, and releases a small burst. Missed sends a "+1" to the Qada icon, which turns as it lands. Rings fill clockwise, counts roll, and a wave runs through all five prayers when the last one is performed.
+- **Qada:** a made-up date slides away and its "−1" flies to the total, which then rolls down. Undo brings the date back.
+- **Everywhere:** the navigation pill slides between tabs, pages and calendar months slide in, and theme and color changes fade.
+
+Prayer rows keep their place while marking. All of this is skipped when the phone is set to remove animations. The saved theme now appears at once on launch, without a moment of Mint grid first.
+
 ## v1.41.0 — Appearance in one place
 
 Theme and Colors moved out of the Settings list into a popup. **Settings → Preferences → Appearance** shows the current choice and opens it. Each tap applies at once.

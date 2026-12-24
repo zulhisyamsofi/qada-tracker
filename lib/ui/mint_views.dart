@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../localization.dart';
 import '../model.dart';
 import 'app_theme.dart';
+import 'motion.dart';
 import 'prayer_ring.dart';
 
 /// One prayer on one day, ready to draw in any of the mint themes.
@@ -17,6 +18,8 @@ class PrayerItem {
     required this.onMissed,
     this.time,
     this.early = false,
+    this.qadaTarget,
+    this.onQadaAdded,
   });
   final Prayer prayer;
   final DateTime day;
@@ -29,6 +32,10 @@ class PrayerItem {
 
   /// Null while a change to this prayer is being saved.
   final VoidCallback? onDone, onMissed;
+
+  /// Where a missed prayer's "+1" flies to, and what happens on arrival.
+  final GlobalKey? qadaTarget;
+  final VoidCallback? onQadaAdded;
   bool get performed => status == PrayerStatus.performed || replaced;
   bool get missed => status == PrayerStatus.missed && !replaced;
   bool get exempt => status == PrayerStatus.exempt;
@@ -60,24 +67,46 @@ class _MarkButton extends StatelessWidget {
     required this.radius,
     this.text = false,
     this.quiet = false,
+    this.flies = true,
   });
   final PrayerItem item;
   final bool done, text, quiet;
+
+  /// Whether Missed sends its "+1" from this button.
+  final bool flies;
   final double radius;
   @override
   Widget build(BuildContext context) {
     final mint = MintPalette.of(context)!;
     final selected = done ? item.performed : item.missed;
+    return MarkMotion(
+      // Another day or prayer is a different button, not a change to this one.
+      key: ValueKey('${dateKey(item.day)}-${item.prayer.name}'),
+      selected: selected,
+      done: done,
+      color: done ? mint.fill : mint.missed,
+      onColor: done ? mint.onFill : mint.onMissed,
+      target: flies ? item.qadaTarget : null,
+      onArrive: item.onQadaAdded,
+      builder: (context, fill) => _button(context, mint, selected, fill),
+    );
+  }
+
+  Widget _button(
+    BuildContext context,
+    MintPalette mint,
+    bool selected,
+    double? fill,
+  ) {
     final foreground = !selected
         ? mint.ink
         : done
         ? mint.onFill
         : mint.onMissed;
-    final background = selected
-        ? (done ? mint.fill : mint.missed)
-        : quiet
-        ? mint.background
-        : Colors.transparent;
+    final color = done ? mint.fill : mint.missed;
+    final base = quiet ? mint.background : Colors.transparent;
+    // While the color spreads or drains, the button beneath it stays plain.
+    final background = selected && fill == null ? color : base;
     final label = done ? 'Done' : 'Missed';
     final contrast = MediaQuery.highContrastOf(context);
     return Semantics(
@@ -93,9 +122,10 @@ class _MarkButton extends StatelessWidget {
           disabledForegroundColor: foreground,
           backgroundColor: background,
           disabledBackgroundColor: background,
+          backgroundBuilder: fill == null ? null : fillLayer(color, fill),
           side: quiet && !contrast
               ? BorderSide.none
-              : BorderSide(color: selected ? background : mint.ink, width: 1.4),
+              : BorderSide(color: selected ? color : mint.ink, width: 1.4),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(
@@ -107,12 +137,15 @@ class _MarkButton extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(tr(context, label), maxLines: 1),
               )
-            : Icon(
-                done ? Icons.check_rounded : Icons.close_rounded,
-                size: 28,
-                color: selected || !quiet
-                    ? foreground
-                    : mint.ink.withValues(alpha: contrast ? 1 : .6),
+            : DrawnIcon(
+                fill: selected ? fill : null,
+                child: Icon(
+                  done ? Icons.check_rounded : Icons.close_rounded,
+                  size: 28,
+                  color: selected || !quiet
+                      ? foreground
+                      : mint.ink.withValues(alpha: contrast ? 1 : .6),
+                ),
               ),
       ),
     );
@@ -207,16 +240,20 @@ class MintToday extends StatefulWidget {
     required this.scroll,
     required this.targetKey,
     this.notices = const [],
+    this.opening = false,
     super.key,
   });
   final List<PrayerItem> items;
+
+  /// The app has just started, so the screen assembles itself once.
+  final bool opening;
   final int outstanding;
   final VoidCallback onOpenQada;
   final Future<void> Function() onRefresh;
   final ScrollController scroll;
 
   /// Highlighted by the walkthrough.
-  final Key targetKey;
+  final GlobalKey targetKey;
   final List<Widget> notices;
   @override
   State<MintToday> createState() => _MintTodayState();
@@ -224,11 +261,69 @@ class MintToday extends StatefulWidget {
 
 class _MintTodayState extends State<MintToday> {
   int? selected;
+
+  /// Counts the times today's last prayer was performed.
+  int completions = 0;
+  static bool complete(List<PrayerItem> items) =>
+      items.any((item) => item.performed) &&
+      items.every((item) => item.performed || item.exempt);
   @override
   void didUpdateWidget(MintToday oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.items.first.day != widget.items.first.day) selected = null;
+    if (oldWidget.items.first.day != widget.items.first.day) {
+      selected = null;
+    } else if (complete(widget.items) && !complete(oldWidget.items)) {
+      completions++;
+    }
+    if (oldWidget.items.first.day == widget.items.first.day &&
+        MintPalette.of(context)?.style == AppStyle.ring) {
+      for (final (i, item) in widget.items.indexed) {
+        if (item.missed && !oldWidget.items[i].missed) flyFromRing(i, item);
+      }
+    }
   }
+
+  /// Ring moves on to the next open prayer as soon as one is recorded, so the
+  /// "+1" leaves from the prayer's segment and not from the shared button.
+  void flyFromRing(int index, PrayerItem item) {
+    final target = item.qadaTarget;
+    if (target == null || Motion.off(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ring = widget.targetKey.currentContext;
+      final mint = mounted ? MintPalette.of(context) : null;
+      if (ring == null || !ring.mounted || mint == null) return;
+      final size = ring.size!;
+      flyBadge(
+        ring,
+        at:
+            size.center(Offset.zero) +
+            Offset.fromDirection(
+              ((index + .5) / widget.items.length - .25) * 2 * math.pi,
+              size.width * .4,
+            ),
+        target: target,
+        text: '+1',
+        color: mint.missed,
+        onColor: mint.onMissed,
+        onArrive: item.onQadaAdded,
+      );
+    });
+  }
+
+  /// One of the five rows: it arrives in turn when the app opens, and joins a
+  /// wave down the screen when the last prayer is performed.
+  Widget row(int index, Widget child) => Enter(
+    enabled: widget.opening,
+    offset: const Offset(0, 26),
+    delay: index * 55,
+    duration: 360,
+    child: Bump(
+      trigger: completions,
+      delay: 460 + index * 75,
+      scale: .035,
+      child: child,
+    ),
+  );
 
   int get current {
     if (selected != null) return selected!;
@@ -245,36 +340,44 @@ class _MintTodayState extends State<MintToday> {
   }
 
   List<Widget> mintGrid(MintPalette mint, double height) {
-    final row = math.max(72.0, (height - 24 - 60 - 40) / 5);
+    final rowHeight = math.max(72.0, (height - 24 - 60 - 40) / 5);
     return [
       const _ColumnLabels(width: 66, gap: 8, end: 9),
       for (final item in widget.items)
-        Container(
-          key: item.prayer == Prayer.subuh ? widget.targetKey : null,
-          height: row,
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: mint.soft,
-            borderRadius: BorderRadius.circular(22),
-            border: MediaQuery.highContrastOf(context)
-                ? Border.all(color: mint.line)
-                : null,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(width: 9),
-              Expanded(child: _NameAndTime(item, size: 37, spacing: .045)),
-              const SizedBox(width: 8),
-              for (final done in [true, false]) ...[
-                if (!done) const SizedBox(width: 8),
-                SizedBox(
-                  width: 66,
-                  child: _MarkButton(item, done: done, radius: 15, quiet: true),
-                ),
+        row(
+          item.prayer.index,
+          Container(
+            key: item.prayer == Prayer.subuh ? widget.targetKey : null,
+            height: rowHeight,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: mint.soft,
+              borderRadius: BorderRadius.circular(22),
+              border: MediaQuery.highContrastOf(context)
+                  ? Border.all(color: mint.line)
+                  : null,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(width: 9),
+                Expanded(child: _NameAndTime(item, size: 37, spacing: .045)),
+                const SizedBox(width: 8),
+                for (final done in [true, false]) ...[
+                  if (!done) const SizedBox(width: 8),
+                  SizedBox(
+                    width: 66,
+                    child: _MarkButton(
+                      item,
+                      done: done,
+                      radius: 15,
+                      quiet: true,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       OutlinedButton(
@@ -292,7 +395,7 @@ class _MintTodayState extends State<MintToday> {
         child: Row(
           children: [
             Expanded(
-              child: Text(
+              child: RollingText(
                 tr(
                   context,
                   widget.outstanding == 0
@@ -302,6 +405,7 @@ class _MintTodayState extends State<MintToday> {
                       : '${widget.outstanding} prayers to make up',
                 ),
                 style: const TextStyle(fontSize: 15),
+                alignment: AlignmentDirectional.centerStart,
               ),
             ),
             const Icon(Icons.chevron_right_rounded, size: 24),
@@ -312,8 +416,8 @@ class _MintTodayState extends State<MintToday> {
   }
 
   List<Widget> grid(MintPalette mint, double height) {
-    final row = ((height - 24 - 232 - 28) / 5).clamp(62.0, 78.0);
-    final ring = (height - 24 - 28 - row * 5).clamp(160.0, 240.0);
+    final rowHeight = ((height - 24 - 232 - 28) / 5).clamp(62.0, 78.0);
+    final ring = (height - 24 - 28 - rowHeight * 5).clamp(160.0, 240.0);
     final required = widget.items.where((item) => !item.exempt).toList();
     final count = required.where((item) => item.performed).length;
     final next = widget.items.where((item) => item.open).firstOrNull;
@@ -331,6 +435,8 @@ class _MintTodayState extends State<MintToday> {
                 size: ring,
                 radius: 166,
                 stroke: 56,
+                drawIn: widget.opening,
+                wave: completions,
                 segments: [
                   for (final item in widget.items)
                     RingSegment(
@@ -340,7 +446,7 @@ class _MintTodayState extends State<MintToday> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    RollingText(
                       required.isEmpty
                           ? tr(context, 'Exempt')
                           : '$count/${required.length}',
@@ -352,7 +458,7 @@ class _MintTodayState extends State<MintToday> {
                       ),
                     ),
                     if (required.isNotEmpty)
-                      Text(
+                      RollingText(
                         tr(
                           context,
                           next == null
@@ -370,25 +476,28 @@ class _MintTodayState extends State<MintToday> {
       ),
       const _ColumnLabels(width: 62, gap: 8),
       for (final item in widget.items)
-        Container(
-          key: item.prayer == Prayer.subuh ? widget.targetKey : null,
-          height: row,
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: mint.line)),
-          ),
-          child: Row(
-            children: [
-              Expanded(child: _NameAndTime(item, size: 22, spacing: .02)),
-              const SizedBox(width: 8),
-              for (final done in [true, false]) ...[
-                if (!done) const SizedBox(width: 8),
-                SizedBox(
-                  width: 62,
-                  height: 48,
-                  child: _MarkButton(item, done: done, radius: 24),
-                ),
+        row(
+          item.prayer.index,
+          Container(
+            key: item.prayer == Prayer.subuh ? widget.targetKey : null,
+            height: rowHeight,
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: mint.line)),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: _NameAndTime(item, size: 22, spacing: .02)),
+                const SizedBox(width: 8),
+                for (final done in [true, false]) ...[
+                  if (!done) const SizedBox(width: 8),
+                  SizedBox(
+                    width: 62,
+                    height: 48,
+                    child: _MarkButton(item, done: done, radius: 24),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
     ];
@@ -405,6 +514,8 @@ class _MintTodayState extends State<MintToday> {
           key: widget.targetKey,
           size: size,
           onTap: tapRing,
+          drawIn: widget.opening,
+          wave: completions,
           segments: [
             for (final (i, item) in widget.items.indexed)
               RingSegment(
@@ -424,7 +535,7 @@ class _MintTodayState extends State<MintToday> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              RollingText(
                 item.prayer.label,
                 style: const TextStyle(
                   fontSize: 44,
@@ -433,7 +544,7 @@ class _MintTodayState extends State<MintToday> {
                   letterSpacing: -1.7,
                 ),
               ),
-              Text(
+              RollingText(
                 tr(context, item.stateLabel),
                 style: const TextStyle(fontSize: 17),
               ),
@@ -455,7 +566,13 @@ class _MintTodayState extends State<MintToday> {
             Expanded(
               child: SizedBox(
                 height: 54,
-                child: _MarkButton(item, done: done, radius: 27, text: true),
+                child: _MarkButton(
+                  item,
+                  done: done,
+                  radius: 27,
+                  text: true,
+                  flies: false,
+                ),
               ),
             ),
           ],
@@ -524,48 +641,119 @@ class MintQada extends StatefulWidget {
 class _MintQadaState extends State<MintQada> {
   Prayer? chosen;
   bool showAll = false;
+  final totalKey = GlobalKey();
+
+  /// Which way the dates slide in after another prayer is chosen.
+  double direction = 1;
+
+  /// Rows that have just been made up, on their way out, and rows that came
+  /// back through Undo.
+  final leaving = <Prayer, Set<DateTime>>{};
+  final returned = <Prayer, Set<DateTime>>{};
+  int arrivals = 0;
+  @override
+  void didUpdateWidget(MintQada oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (Motion.off(context)) {
+      leaving.clear();
+      returned.clear();
+      return;
+    }
+    for (final p in Prayer.values) {
+      final before = oldWidget.missedDates[p]!.toSet();
+      final after = widget.missedDates[p]!.toSet();
+      final gone = leaving[p] ??= {};
+      gone
+        ..addAll(
+          p == shownPrayer
+              ? before.difference(after).intersection(listed)
+              : const {},
+        )
+        ..removeAll(after);
+      (returned[p] ??= {})
+        ..removeAll(before)
+        ..addAll(after.difference(before));
+    }
+  }
+
+  /// Starts the "−1" on its way to the total, then records.
+  void makeUp(BuildContext button, MintPalette mint, VoidCallback record) {
+    flyBadge(
+      button,
+      target: totalKey,
+      text: '−1',
+      color: mint.ink,
+      onColor: mint.background,
+      onArrive: () {
+        if (mounted) setState(() => arrivals++);
+      },
+    );
+    record();
+  }
+
+  /// The prayer whose dates are listed. It stays put while its last date is
+  /// still leaving.
+  Prayer? shownPrayer;
+  Set<DateTime> listed = const {};
   Prayer get prayer =>
       chosen ??
+      ((leaving[shownPrayer]?.isNotEmpty ?? false) ? shownPrayer : null) ??
       Prayer.values.firstWhere(
         (p) => widget.balances[p]! > 0,
         orElse: () => Prayer.subuh,
       );
 
-  Widget total(MintPalette mint, int outstanding, int madeUp) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: mint.fill,
-      borderRadius: BorderRadius.circular(26),
-    ),
-    child: Row(
-      children: [
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '$outstanding',
-              key: const ValueKey('qada-total'),
-              style: TextStyle(
-                fontSize: 92,
-                height: 1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -6,
-                color: mint.onFill,
+  Widget total(MintPalette mint, int outstanding, int madeUp) {
+    final caption = TextStyle(fontSize: 17, height: 1.4, color: mint.onFill);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: mint.fill,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Row(
+        children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Bump(
+                key: totalKey,
+                trigger: arrivals,
+                child: RollingText(
+                  '$outstanding',
+                  textKey: const ValueKey('qada-total'),
+                  delay: flightTime - 120,
+                  style: TextStyle(
+                    fontSize: 92,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -6,
+                    color: mint.onFill,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 22),
-        Expanded(
-          child: Text(
-            '${tr(context, 'to make up')}\n${tr(context, '$madeUp made up')}',
-            style: TextStyle(fontSize: 17, height: 1.4, color: mint.onFill),
+          const SizedBox(width: 22),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr(context, 'to make up'), style: caption),
+                RollingText(
+                  tr(context, '$madeUp made up'),
+                  delay: flightTime - 120,
+                  alignment: AlignmentDirectional.centerStart,
+                  style: caption,
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget ring(MintPalette mint, int outstanding, int madeUp) {
     final count = outstanding + madeUp;
@@ -599,23 +787,34 @@ class _MintQadaState extends State<MintQada> {
             radius: 168,
             stroke: 42,
             gap: 3,
+            drawIn: true,
+            delay: flightTime - 120,
             segments: segments,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  '$outstanding',
-                  key: const ValueKey('qada-total'),
-                  style: const TextStyle(
-                    fontSize: 88,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -4,
+                Bump(
+                  key: totalKey,
+                  trigger: arrivals,
+                  child: RollingText(
+                    '$outstanding',
+                    textKey: const ValueKey('qada-total'),
+                    delay: flightTime - 120,
+                    style: const TextStyle(
+                      fontSize: 88,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -4,
+                    ),
                   ),
                 ),
                 Text(
-                  '${tr(context, 'to make up')}\n${tr(context, '$madeUp made up')}',
-                  textAlign: TextAlign.center,
+                  tr(context, 'to make up'),
+                  style: const TextStyle(fontSize: 17, height: 1.35),
+                ),
+                RollingText(
+                  tr(context, '$madeUp made up'),
+                  delay: flightTime - 120,
                   style: const TextStyle(fontSize: 17, height: 1.35),
                 ),
               ],
@@ -637,49 +836,54 @@ class _MintQadaState extends State<MintQada> {
         label: '${p.label}, ${widget.balances[p]}',
         excludeSemantics: true,
         onTap: () => choose(p),
-        child: Material(
-          color: dark
-              ? mint.fill
-              : selected || mint.cards
-              ? mint.soft
-              : Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: MediaQuery.highContrastOf(context)
-                ? BorderSide(color: mint.line)
-                : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: ValueKey('qada-balance-${p.name}'),
-            onTap: () => choose(p),
-            child: SizedBox(
-              height: 66,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${widget.balances[p]}',
-                        style: TextStyle(
-                          fontSize: 26,
-                          height: 1.15,
-                          fontWeight: FontWeight.w800,
-                          color: color,
+        child: Bump(
+          trigger: selected,
+          when: selected,
+          scale: .06,
+          child: Material(
+            color: dark
+                ? mint.fill
+                : selected || mint.cards
+                ? mint.soft
+                : Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: MediaQuery.highContrastOf(context)
+                  ? BorderSide(color: mint.line)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: ValueKey('qada-balance-${p.name}'),
+              onTap: () => choose(p),
+              child: SizedBox(
+                height: 66,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RollingText(
+                          '${widget.balances[p]}',
+                          style: TextStyle(
+                            fontSize: 26,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
+                            color: color,
+                          ),
                         ),
-                      ),
-                      Text(
-                        p.label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: color,
+                        Text(
+                          p.label,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -691,6 +895,7 @@ class _MintQadaState extends State<MintQada> {
   }
 
   void choose(Prayer p) => setState(() {
+    direction = p.index < prayer.index ? -1 : 1;
     chosen = p;
     showAll = false;
   });
@@ -700,11 +905,16 @@ class _MintQadaState extends State<MintQada> {
     final mint = MintPalette.of(context)!;
     final outstanding = widget.balances.values.fold(0, (a, b) => a + b);
     final madeUp = widget.madeUp.values.fold(0, (a, b) => a + b);
+    final prayer = shownPrayer = this.prayer;
     final dates = widget.missedDates[prayer]!;
     final limit = mint.cards ? 6 : 4;
-    final shown = showAll || dates.length <= limit
+    final kept = showAll || dates.length <= limit
         ? dates
         : dates.take(limit - 1);
+    final gone = leaving[prayer] ?? const <DateTime>{};
+    final back = returned[prayer] ?? const <DateTime>{};
+    final shown = [...kept, ...gone]..sort((a, b) => b.compareTo(a));
+    listed = shown.toSet();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -731,40 +941,76 @@ class _MintQadaState extends State<MintQada> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-        if (dates.isEmpty)
-          MintRow(
-            child: Text(
-              tr(
-                context,
-                widget.balances[prayer] == 0
-                    ? 'Nothing left to make up.'
-                    : 'No dated missed prayers for this prayer.',
-              ),
-            ),
-          ),
-        for (final day in shown)
-          MintRow(
-            key: ValueKey('miss-${dateKey(day)}-${prayer.name}'),
-            child: _DateAndAction(
-              date: Text(
-                DateFormat(
-                  day.year == dates.first.year ? 'EEEE d MMMM' : 'd MMMM y',
-                  Localizations.localeOf(context).languageCode,
-                ).format(day),
-                style: const TextStyle(fontSize: 15.5),
-              ),
-              action: OutlinedButton(
-                key: ValueKey('made-up-${dateKey(day)}-${prayer.name}'),
-                onPressed: widget.onMadeUp(day, prayer),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: mint.ink,
-                  backgroundColor: Colors.transparent,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+        KeyedSubtree(
+          key: ValueKey(prayer),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (dates.isEmpty && gone.isEmpty)
+                MintRow(
+                  child: Text(
+                    tr(
+                      context,
+                      widget.balances[prayer] == 0
+                          ? 'Nothing left to make up.'
+                          : 'No dated missed prayers for this prayer.',
+                    ),
+                  ),
                 ),
-                child: Text(tr(context, 'Made up')),
-              ),
-            ),
+              for (final (i, day) in shown.indexed)
+                Enter(
+                  key: ValueKey(day),
+                  enabled: !back.contains(day),
+                  offset: Offset(28 * direction, 0),
+                  delay: math.min(i, 8) * 35,
+                  child: CollapsingRow(
+                    leaving: gone.contains(day),
+                    grow: back.contains(day),
+                    onGone: () => setState(() => gone.remove(day)),
+                    child: MintRow(
+                      key: ValueKey('miss-${dateKey(day)}-${prayer.name}'),
+                      child: _DateAndAction(
+                        date: Text(
+                          DateFormat(
+                            day.year == shown.first.year
+                                ? 'EEEE d MMMM'
+                                : 'd MMMM y',
+                            Localizations.localeOf(context).languageCode,
+                          ).format(day),
+                          style: const TextStyle(fontSize: 15.5),
+                        ),
+                        action: Builder(
+                          builder: (button) => OutlinedButton(
+                            key: ValueKey(
+                              'made-up-${dateKey(day)}-${prayer.name}',
+                            ),
+                            onPressed: gone.contains(day)
+                                ? null
+                                : switch (widget.onMadeUp(day, prayer)) {
+                                    null => null,
+                                    final record => () => makeUp(
+                                      button,
+                                      mint,
+                                      record,
+                                    ),
+                                  },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: mint.ink,
+                              backgroundColor: Colors.transparent,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                            ),
+                            child: Text(tr(context, 'Made up')),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
+        ),
         if (dates.length > limit)
           TextButton(
             key: const ValueKey('qada-show-all'),
@@ -931,7 +1177,7 @@ class MintProgress extends StatelessWidget {
                     children: [
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
+                        child: RollingText(
                           value,
                           style: const TextStyle(
                             fontSize: 26,
