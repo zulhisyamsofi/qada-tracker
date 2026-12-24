@@ -118,6 +118,12 @@ class JournalController extends AsyncNotifier<Journal> {
     return id;
   }
 
+  Future<void> makeUpOlder(Prayer prayer) {
+    final id =
+        '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(0x100000000)}';
+    return change((j) => j.makeUpOlder(prayer, ref.read(clockProvider)(), id));
+  }
+
   Future<void> linkReplacement(
     DateTime day,
     Prayer prayer,

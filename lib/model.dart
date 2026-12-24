@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'prayer_times_models.dart';
 
 enum Prayer { subuh, zohor, asar, maghrib, isyak }
@@ -43,18 +44,24 @@ class QadaEntry {
     required this.quantity,
     required this.completedAt,
     this.missedDate,
+    this.older = false,
   });
   final String id;
   final Prayer prayer;
   final int quantity;
   final DateTime completedAt;
   final DateTime? missedDate;
+
+  /// Made up from the older qada count, so it can never belong to a dated miss.
+  /// Earlier versions of the app read it as a replacement without a date.
+  final bool older;
   Map<String, dynamic> toJson() => {
     'id': id,
     'prayer': prayer.name,
     'quantity': quantity,
     'completedAt': completedAt.toIso8601String(),
     if (missedDate != null) 'missedDate': dateKey(missedDate!),
+    if (older) 'older': true,
   };
 }
 
@@ -269,6 +276,7 @@ class Journal {
     final source = replacements.firstWhere((e) => e.id == entryId);
     if (source.prayer != prayer ||
         source.missedDate != null ||
+        source.older ||
         dayOnly(source.completedAt.toLocal()).isBefore(dayOnly(day))) {
       throw StateError('This replacement cannot cover the selected prayer.');
     }
@@ -313,6 +321,7 @@ class Journal {
     for (final entry in replacements.where((e) => e.missedDate != null)) {
       final day = entry.missedDate!;
       if (entry.quantity != 1 ||
+          entry.older ||
           !linked.add('${dateKey(day)}/${entry.prayer.name}') ||
           records[dateKey(day)]?[entry.prayer] != PrayerStatus.missed ||
           dayOnly(entry.completedAt.toLocal()).isBefore(dayOnly(day))) {
@@ -438,6 +447,118 @@ class Journal {
       );
     }
     return copy(starting: values).checked();
+  }
+
+  /// Older qada still owed: the count from before tracking began, less every
+  /// replacement that has no date of its own.
+  int olderLeft(Prayer p) => math.max(
+    0,
+    (starting[p] ?? 0) -
+        replacements
+            .where((e) => e.prayer == p && e.missedDate == null)
+            .fold(0, (sum, e) => sum + e.quantity),
+  );
+
+  /// Sets what is still owed now. Completed replacements stay, and a prayer
+  /// whose number is unchanged keeps its exact balance.
+  Journal setOlderLeft(Map<Prayer, int> left) => setStarting({
+    for (final p in Prayer.values)
+      p: (starting[p] ?? 0) + (left[p] ?? olderLeft(p)) - olderLeft(p),
+  });
+
+  /// Completions of one prayer on one day share an entry, because thousands may
+  /// be made up over the years.
+  Journal makeUpOlder(Prayer p, DateTime now, String id) {
+    if (olderLeft(p) == 0) {
+      throw StateError('Nothing left to make up.');
+    }
+    final same = replacements
+        .where(
+          (e) =>
+              e.older &&
+              e.prayer == p &&
+              dateKey(e.completedAt.toLocal()) == dateKey(now.toLocal()),
+        )
+        .lastOrNull;
+    if (same == null && replacements.any((e) => e.id == id)) {
+      throw StateError('Duplicate replacement entry.');
+    }
+    return copy(
+      replacements: [
+        for (final e in replacements)
+          if (e != same) e,
+        QadaEntry(
+          id: same?.id ?? id,
+          prayer: p,
+          quantity: (same?.quantity ?? 0) + 1,
+          completedAt: now,
+          older: true,
+        ),
+      ],
+    ).checked();
+  }
+
+  /// Takes back the latest single completion of older qada.
+  Journal undoOlder(Prayer p) {
+    final last = replacements.where((e) => e.older && e.prayer == p).lastOrNull;
+    if (last == null) return this;
+    return copy(
+      replacements: [
+        for (final e in replacements)
+          if (e != last)
+            e
+          else if (e.quantity > 1)
+            QadaEntry(
+              id: e.id,
+              prayer: p,
+              quantity: e.quantity - 1,
+              completedAt: e.completedAt,
+              older: true,
+            ),
+      ],
+    ).checked();
+  }
+
+  /// How many of each prayer fall between two months, inclusive, and before
+  /// tracking began. Prayers already recorded in History are left out, so
+  /// nothing is owed twice. [exemptDays] a month are left out as well, counting
+  /// recorded exemptions and pauses towards them.
+  Map<Prayer, int> countBefore(
+    DateTime fromMonth,
+    DateTime toMonth,
+    int exemptDays,
+  ) {
+    final totals = {for (final p in Prayer.values) p: 0};
+    final end = DateTime(toMonth.year, toMonth.month + 1);
+    var month = DateTime(fromMonth.year, fromMonth.month);
+    while (month.isBefore(end) && month.isBefore(startDate)) {
+      final next = DateTime(month.year, month.month + 1);
+      final owed = List.filled(Prayer.values.length, 0);
+      final exempt = List.filled(Prayer.values.length, 0);
+      for (
+        var day = month;
+        day.isBefore(next) && day.isBefore(startDate);
+        day = nextDay(day)
+      ) {
+        final row = records[dateKey(day)];
+        for (final p in Prayer.values) {
+          final recorded = row?[p] ?? PrayerStatus.unrecorded;
+          if (recorded == PrayerStatus.exempt ||
+              recorded == PrayerStatus.unrecorded &&
+                  trackingPauses.any((pause) => pause.contains(day, p))) {
+            exempt[p.index]++;
+          } else if (recorded == PrayerStatus.unrecorded) {
+            owed[p.index]++;
+          }
+        }
+      }
+      for (final p in Prayer.values) {
+        final more = math.max(0, exemptDays - exempt[p.index]);
+        totals[p] = totals[p]! + math.max(0, owed[p.index] - more);
+      }
+      month = next;
+    }
+    return totals;
   }
 
   Journal complete(Prayer p, int quantity, DateTime now, String id) {
@@ -616,6 +737,7 @@ class Journal {
             missedDate: e['missedDate'] == null
                 ? null
                 : parseDay(e['missedDate'] as String),
+            older: (e['older'] ?? false) as bool,
           ),
         );
       }

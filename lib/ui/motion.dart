@@ -173,9 +173,10 @@ class _RollingTextState extends State<RollingText>
   late final controller = AnimationController(vsync: this, value: 1);
   String? previous;
   bool up = true;
-  static final _digits = RegExp(r'\d+');
-  static int? _number(String text) =>
-      int.tryParse(_digits.firstMatch(text)?.group(0) ?? '');
+  static final _digits = RegExp(r'\d[\d,]*');
+  static int? _number(String text) => int.tryParse(
+    (_digits.firstMatch(text)?.group(0) ?? '').replaceAll(',', ''),
+  );
 
   @override
   void didUpdateWidget(RollingText oldWidget) {

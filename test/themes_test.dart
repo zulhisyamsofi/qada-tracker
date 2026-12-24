@@ -352,11 +352,10 @@ void main() {
       expect(tester.takeException(), isNull);
       await capture(tester, 'exempt-${style.name}');
       await openTab(tester, 'Qada');
-      expect(
-        find.text('No dated missed prayers for this prayer.'),
-        findsOneWidget,
-      );
-      expect(find.text('Earlier records'), findsOneWidget);
+      expect(find.text('Before 1 November 2026'), findsOneWidget);
+      expect(find.text('Edit older qada'), findsOneWidget);
+      // There are no replacements without a date to explain.
+      expect(find.text('Earlier records'), findsNothing);
       expect(tester.takeException(), isNull);
       await capture(tester, 'older-${style.name}');
       await close(tester, db);

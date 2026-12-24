@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../localization.dart';
 import '../model.dart';
+import '../older_qada.dart';
 import 'app_theme.dart';
 import 'motion.dart';
 import 'prayer_ring.dart';
@@ -402,7 +403,7 @@ class _MintTodayState extends State<MintToday> {
                       ? 'Nothing left to make up.'
                       : widget.outstanding == 1
                       ? '1 prayer to make up'
-                      : '${widget.outstanding} prayers to make up',
+                      : '${formatCount(context, widget.outstanding)} prayers to make up',
                 ),
                 style: const TextStyle(fontSize: 15),
                 alignment: AlignmentDirectional.centerStart,
@@ -623,6 +624,10 @@ class MintQada extends StatefulWidget {
     required this.madeUp,
     required this.hasUnlinked,
     required this.onMadeUp,
+    required this.startDate,
+    required this.olderLeft,
+    required this.onOlderMadeUp,
+    required this.onEditOlder,
     super.key,
   });
   final Map<Prayer, int> balances;
@@ -634,6 +639,12 @@ class MintQada extends StatefulWidget {
 
   /// Null while a change is being saved.
   final VoidCallback? Function(DateTime day, Prayer prayer) onMadeUp;
+
+  /// Prayers owed from before [startDate], which have no dates.
+  final DateTime startDate;
+  final Map<Prayer, int> olderLeft;
+  final VoidCallback? Function(Prayer prayer) onOlderMadeUp;
+  final VoidCallback onEditOlder;
   @override
   State<MintQada> createState() => _MintQadaState();
 }
@@ -721,14 +732,15 @@ class _MintQadaState extends State<MintQada> {
                 key: totalKey,
                 trigger: arrivals,
                 child: RollingText(
-                  '$outstanding',
+                  formatCount(context, outstanding),
                   textKey: const ValueKey('qada-total'),
                   delay: flightTime - 120,
                   style: TextStyle(
                     fontSize: 92,
                     height: 1,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -6,
+                    // The comma in thousands needs more room.
+                    letterSpacing: outstanding < 1000 ? -6 : -3.5,
                     color: mint.onFill,
                   ),
                 ),
@@ -742,7 +754,7 @@ class _MintQadaState extends State<MintQada> {
               children: [
                 Text(tr(context, 'to make up'), style: caption),
                 RollingText(
-                  tr(context, '$madeUp made up'),
+                  tr(context, '${formatCount(context, madeUp)} made up'),
                   delay: flightTime - 120,
                   alignment: AlignmentDirectional.centerStart,
                   style: caption,
@@ -797,7 +809,7 @@ class _MintQadaState extends State<MintQada> {
                   key: totalKey,
                   trigger: arrivals,
                   child: RollingText(
-                    '$outstanding',
+                    formatCount(context, outstanding),
                     textKey: const ValueKey('qada-total'),
                     delay: flightTime - 120,
                     style: const TextStyle(
@@ -813,7 +825,7 @@ class _MintQadaState extends State<MintQada> {
                   style: const TextStyle(fontSize: 17, height: 1.35),
                 ),
                 RollingText(
-                  tr(context, '$madeUp made up'),
+                  tr(context, '${formatCount(context, madeUp)} made up'),
                   delay: flightTime - 120,
                   style: const TextStyle(fontSize: 17, height: 1.35),
                 ),
@@ -823,6 +835,16 @@ class _MintQadaState extends State<MintQada> {
         ),
       ),
     );
+  }
+
+  /// The same for all five prayers, so thousands beside hundreds stay even.
+  double get tileNumberSize {
+    final most = widget.balances.values.reduce(math.max);
+    return most < 1000
+        ? 26
+        : most < 10000
+        ? 21
+        : 17;
   }
 
   Widget tile(MintPalette mint, Prayer p) {
@@ -866,10 +888,10 @@ class _MintQadaState extends State<MintQada> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         RollingText(
-                          '${widget.balances[p]}',
+                          formatCount(context, widget.balances[p]!),
                           style: TextStyle(
-                            fontSize: 26,
-                            height: 1.15,
+                            fontSize: tileNumberSize,
+                            height: 30 / tileNumberSize,
                             fontWeight: FontWeight.w800,
                             color: color,
                           ),
@@ -893,6 +915,50 @@ class _MintQadaState extends State<MintQada> {
       ),
     );
   }
+
+  /// Every older prayer in one row, however many there are.
+  Widget older(MintPalette mint, Prayer p) {
+    final left = widget.olderLeft[p]!;
+    final record = widget.onOlderMadeUp(p);
+    return MintRow(
+      key: ValueKey('older-${p.name}'),
+      child: _DateAndAction(
+        date: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              olderTitle(context, widget.startDate),
+              style: const TextStyle(fontSize: 15.5),
+            ),
+            // Without dated misses, the prayer's own number already says it.
+            if (left != widget.balances[p])
+              RollingText(
+                tr(context, '${formatCount(context, left)} left'),
+                delay: flightTime - 120,
+                alignment: AlignmentDirectional.centerStart,
+                style: TextStyle(fontSize: 14, color: mint.muted),
+              ),
+          ],
+        ),
+        action: Builder(
+          builder: (button) => OutlinedButton(
+            key: ValueKey('older-made-up-${p.name}'),
+            onPressed: record == null
+                ? null
+                : () => makeUp(button, mint, record),
+            style: madeUpStyle(mint),
+            child: Text(tr(context, 'Made up')),
+          ),
+        ),
+      ),
+    );
+  }
+
+  ButtonStyle madeUpStyle(MintPalette mint) => OutlinedButton.styleFrom(
+    foregroundColor: mint.ink,
+    backgroundColor: Colors.transparent,
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+  );
 
   void choose(Prayer p) => setState(() {
     direction = p.index < prayer.index ? -1 : 1;
@@ -946,17 +1012,10 @@ class _MintQadaState extends State<MintQada> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (dates.isEmpty && gone.isEmpty)
-                MintRow(
-                  child: Text(
-                    tr(
-                      context,
-                      widget.balances[prayer] == 0
-                          ? 'Nothing left to make up.'
-                          : 'No dated missed prayers for this prayer.',
-                    ),
-                  ),
-                ),
+              if (widget.olderLeft[prayer]! > 0)
+                older(mint, prayer)
+              else if (dates.isEmpty && gone.isEmpty)
+                MintRow(child: Text(tr(context, 'Nothing left to make up.'))),
               for (final (i, day) in shown.indexed)
                 Enter(
                   key: ValueKey(day),
@@ -994,13 +1053,7 @@ class _MintQadaState extends State<MintQada> {
                                       record,
                                     ),
                                   },
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: mint.ink,
-                              backgroundColor: Colors.transparent,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                            ),
+                            style: madeUpStyle(mint),
                             child: Text(tr(context, 'Made up')),
                           ),
                         ),
@@ -1025,6 +1078,26 @@ class _MintQadaState extends State<MintQada> {
               tr(context, showAll ? 'Show fewer' : 'Show all ${dates.length}'),
             ),
           ),
+        Padding(
+          padding: EdgeInsets.only(top: mint.cards ? 4 : 10),
+          child: OutlinedButton(
+            key: const ValueKey('older-qada'),
+            onPressed: widget.onEditOlder,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: mint.ink,
+              backgroundColor: Colors.transparent,
+              minimumSize: const Size(48, 56),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 8),
+              side: BorderSide(color: mint.line, width: 1.5),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(mint.cards ? 18 : 28),
+              ),
+            ),
+            child: OlderQadaLabel(
+              entered: widget.olderLeft.values.any((n) => n > 0),
+            ),
+          ),
+        ),
       ],
     );
   }

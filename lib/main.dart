@@ -11,6 +11,7 @@ import 'model.dart';
 import 'reminders.dart';
 import 'reminder_settings.dart';
 import 'tracking_settings.dart';
+import 'older_qada.dart';
 import 'prayer_times_page.dart';
 import 'prayer_times_controller.dart';
 import 'ui/app_theme.dart';
@@ -593,12 +594,16 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       },
       hasUnlinked: {
         for (final e in j.replacements)
-          if (e.missedDate == null) e.prayer,
+          if (undated(e)) e.prayer,
       },
       onMadeUp: (day, p) =>
           updatingPrayers.contains('${dateKey(day)}/${p.name}')
           ? null
           : () => choosePrayerAction(day, p, true),
+      startDate: j.startDate,
+      olderLeft: {for (final p in Prayer.values) p: j.olderLeft(p)},
+      onOlderMadeUp: (p) => olderAction(j, p),
+      onEditOlder: olderQada,
     );
   }
 
@@ -1370,13 +1375,57 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           );
   }
 
+  /// A replacement from before dates were kept, which may cover a dated miss.
+  static bool undated(QadaEntry entry) =>
+      entry.missedDate == null && !entry.older;
+
+  /// Older qada being saved, so quick taps cannot pass the last one.
+  final makingUpOlder = {for (final p in Prayer.values) p: 0};
+
+  VoidCallback? olderAction(Journal j, Prayer p) =>
+      j.olderLeft(p) <= makingUpOlder[p]! ? null : () => makeUpOlder(p);
+
+  Future<void> makeUpOlder(Prayer p) async {
+    // A second tap can arrive before the button is redrawn.
+    if (olderAction(ref.read(journalProvider).requireValue, p) == null) return;
+    setState(() => makingUpOlder[p] = makingUpOlder[p]! + 1);
+    await act(() async {
+      try {
+        await controller.makeUpOlder(p);
+      } finally {
+        makingUpOlder[p] = makingUpOlder[p]! - 1;
+        if (mounted) setState(() {});
+      }
+      if (!mounted) return;
+      qadaCompleted(() => controller.change((j) => j.undoOlder(p)));
+    });
+  }
+
+  void qadaCompleted(Future<void> Function() undo) =>
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            persist: false,
+            duration: const Duration(seconds: 4),
+            content: Text(tr(context, 'Qada completed')),
+            action: SnackBarAction(
+              label: tr(context, 'Undo'),
+              onPressed: () => act(undo),
+            ),
+          ),
+        );
+
+  Future<void> olderQada() => Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (context) => const OlderQadaPage()));
+
   Widget qadaPage(Journal j) => ListView(
     key: const ValueKey('qada-page'),
     padding: pagePadding,
     children: [
       MintPalette.of(context) == null ? qadaSummary(j) : mintQada(j),
-      if (j.starting.values.any((n) => n > 0) ||
-          j.replacements.any((e) => e.missedDate == null))
+      if (j.replacements.any(undated))
         GlassCard(
           child: ExpansionTile(
             title: Text(tr(context, 'Earlier records')),
@@ -1386,16 +1435,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                 child: Text(
                   tr(
                     context,
-                    'Existing balances and undated replacements are preserved. They do not identify which dates were settled. Use an existing replacement from a missed prayer to link it without reducing the balance again. Older starting balances are read-only until reconciled.',
+                    'These replacements do not say which missed prayer they were for. When you make up a missed date, you can use one of them so that it is not counted twice.',
                   ),
                 ),
               ),
-              for (final p in Prayer.values)
-                if ((j.starting[p] ?? 0) > 0)
-                  ListTile(
-                    title: Text(p.label),
-                    trailing: Text('${j.starting[p]}'),
-                  ),
             ],
           ),
         ),
@@ -1423,7 +1466,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     final previous = j.replacements
         .where(
           (e) =>
-              e.missedDate == null &&
+              undated(e) &&
               e.prayer == prayer &&
               !dayOnly(e.completedAt.toLocal()).isBefore(dayOnly(day)),
         )
@@ -1490,20 +1533,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       if (choice == 'new') {
         final id = await controller.completeMiss(day, prayer);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              persist: false,
-              duration: const Duration(seconds: 4),
-              content: Text(tr(context, 'Qada completed')),
-              action: SnackBarAction(
-                label: tr(context, 'Undo'),
-                onPressed: () =>
-                    act(() => controller.change((j) => j.undo(id))),
-              ),
-            ),
-          );
+        qadaCompleted(() => controller.change((j) => j.undo(id)));
       } else {
         await controller.linkReplacement(day, prayer, choice);
       }
@@ -1541,7 +1571,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (journal.replacements.any(
-                (e) => e.prayer == prayer && e.missedDate == null,
+                (e) => e.prayer == prayer && undated(e),
               ))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -1700,14 +1730,76 @@ class _JournalHomeState extends ConsumerState<JournalHome>
                   ),
                 ),
                 child: RollingText(
-                  '${j.balance(p)}',
+                  formatCount(context, j.balance(p)),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
             ],
           ),
         ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 10),
+      if (Prayer.values.any((p) => j.olderLeft(p) > 0))
+        GlassCard(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  olderTitle(context, j.startDate),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                for (final p in Prayer.values)
+                  if (j.olderLeft(p) > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.label,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                ),
+                                // Without dated misses, the balance says it.
+                                if (j.olderLeft(p) != j.balance(p))
+                                  RollingText(
+                                    tr(
+                                      context,
+                                      '${formatCount(context, j.olderLeft(p))} left',
+                                    ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            key: ValueKey('older-made-up-${p.name}'),
+                            onPressed: olderAction(j, p),
+                            child: Text(tr(context, 'Made up')),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ),
+      OutlinedButton(
+        key: const ValueKey('older-qada'),
+        onPressed: olderQada,
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 54)),
+        child: OlderQadaLabel(
+          entered: Prayer.values.any((p) => j.olderLeft(p) > 0),
+        ),
+      ),
+      const SizedBox(height: 8),
     ],
   );
 
@@ -1723,7 +1815,9 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             subtitle: Text(
               tr(
                 context,
-                entry.missedDate == null
+                entry.older
+                    ? 'Older qada · ${DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(entry.completedAt.toLocal())}'
+                    : entry.missedDate == null
                     ? 'Earlier replacement · date not linked'
                     : 'For ${DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(entry.missedDate!)}',
               ),
