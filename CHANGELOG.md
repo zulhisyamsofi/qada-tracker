@@ -2,6 +2,10 @@
 
 Each version tag identifies one feature edition.
 
+## v1.44.0 — About page
+
+**Settings → Tools & help → About** replaces the Personal edition line. It has a disclaimer, the source of the prayer times and a note that the app is not affiliated with JAKIM or WaktuSolat, a privacy summary, the copyright notice, and the licenses of the fonts and packages. It is in English and Malay.
+
 ## v1.43.0 — Older qada
 
 **Qada → Add older qada** records prayers owed from before you started using the app. Enter a number for each prayer, or choose a From and To month and let the app count the days. Exempt days each month can be left out, and prayers already recorded in History are never counted twice.
