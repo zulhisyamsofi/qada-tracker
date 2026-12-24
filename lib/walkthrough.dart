@@ -15,7 +15,7 @@ const _mintCopy = {
   ),
   1: (
     'Choose a prayer to see its missed dates, newest first. Tap Made up after completing its qada.',
-    'Qada also contains replacement history. Unrecorded prayers need attention but never add qada debt.',
+    'Owe prayers from before you started? Enter them with Add older qada. Qada also shows what you made up, and unrecorded prayers never add to it.',
   ),
 };
 
@@ -86,7 +86,7 @@ const walkthroughSteps = [
     Icons.restart_alt_rounded,
     'Qada & Progress',
     'Tap a prayer’s outstanding balance to see its missed dates, newest first. Open a date in History and choose Done after completing its qada.',
-    'Qada also contains replacement history and weekly and monthly progress. Unrecorded prayers need attention but never add qada debt.',
+    'Owe prayers from before you started? Enter them with Add older qada. Qada also shows what you made up, and unrecorded prayers never add to it.',
   ),
   WalkthroughStep(
     3,

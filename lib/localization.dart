@@ -1,4 +1,11 @@
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
+
+/// A count with thousands separators, such as 3,842.
+String formatCount(BuildContext context, int count) =>
+    NumberFormat.decimalPattern(
+      Localizations.localeOf(context).languageCode,
+    ).format(count);
 
 String tr(BuildContext context, String text) {
   if (Localizations.localeOf(context).languageCode != 'ms') return text;
@@ -100,8 +107,6 @@ const malay = <String, String>{
       "Pilih tarikh untuk mengemas kini solat menggunakan Selesai dan Tertinggal. Qada selesai tidak termasuk dalam kiraan tertunggak. Tekan tarikh hari ini untuk kembali ke Hari Ini.",
   "Tap a prayer’s outstanding balance to see its missed dates, newest first. Open a date in History and choose Done after completing its qada.":
       "Tekan baki qada solat untuk melihat tarikh tertinggal, yang terbaharu dahulu. Buka tarikh dalam Sejarah dan pilih Selesai selepas menunaikan qada.",
-  "Qada also contains replacement history and weekly and monthly progress. Unrecorded missed prayers awaiting qada but never add qada debt.":
-      "Qada juga mengandungi sejarah qada dan kemajuan mingguan serta bulanan. Solat belum direkod memerlukan perhatian tetapi tidak menambah hutang qada.",
   "Settings contains language, theme, dark mode, location, menstrual-period dates, reminder controls, manual backups, and the app walkthrough.":
       "Tetapan mengandungi bahasa, tema, mod gelap, lokasi, tarikh haid, kawalan peringatan, sandaran manual dan panduan aplikasi.",
   "Backups include your records and settings. Restore asks before replacing the current journal. You can replay this tour from Settings.":
@@ -496,8 +501,6 @@ const malay = <String, String>{
       "Sudah merekod penggantian ini? Gunakan entri sedia ada supaya tidak dikira dua kali.",
   "No balance is available for a new completion. Review earlier replacement entries first.":
       "Tiada baki untuk penggantian baharu. Semak entri penggantian terdahulu dahulu.",
-  "Existing balances and undated replacements are preserved. They do not identify which dates were settled. Use an existing replacement from a missed prayer to link it without reducing the balance again. Older starting balances are read-only until reconciled.":
-      "Baki dan penggantian terdahulu tanpa tarikh dikekalkan. Ia tidak menentukan tarikh yang telah diganti. Pautkan penggantian sedia ada dari solat tertinggal tanpa mengurangkan baki semula. Baki permulaan lama hanya boleh dibaca sehingga diselaraskan.",
   "Choose a missed prayer that has not been replaced.":
       "Pilih solat tertinggal yang belum diganti.",
   "This replacement cannot cover the selected prayer.":
@@ -562,12 +565,43 @@ const malay = <String, String>{
   'made up': 'diqada',
   'Show all {value}': 'Tunjuk semua {value}',
   'Show fewer': 'Tunjuk kurang',
+  'Older qada': 'Qada terdahulu',
+  'Add older qada': 'Tambah qada terdahulu',
+  'Edit older qada': 'Ubah qada terdahulu',
+  'Before {value}': 'Sebelum {value}',
+  '{value} left': '{value} lagi',
+  'Prayers owed from before {value}, when you started. A rough number is fine.':
+      'Solat yang perlu diqada dari sebelum {value}, ketika anda mula merekod. Anggaran kasar sudah memadai.',
+  'Not sure? Work it out from dates': 'Tidak pasti? Kira daripada tarikh',
+  'From': 'Dari',
+  'To': 'Hingga',
+  'From month': 'Bulan mula',
+  'From year': 'Tahun mula',
+  'To month': 'Bulan akhir',
+  'To year': 'Tahun akhir',
+  'Month': 'Bulan',
+  'Year': 'Tahun',
+  'Exempt days a month': 'Hari dikecualikan sebulan',
+  'Such as menstruation': 'Seperti haid',
+  'Fewer exempt days': 'Kurangkan hari dikecualikan',
+  'More exempt days': 'Tambah hari dikecualikan',
+  'Choose a From month and year': 'Pilih bulan dan tahun mula',
+  'Choose an earlier From date': 'Pilih tarikh mula yang lebih awal',
+  'No unrecorded prayers in these months':
+      'Tiada solat belum direkod dalam bulan ini',
+  'Fill in {value} for each prayer': 'Isi {value} bagi setiap solat',
+  'Fill in {value} prayers': 'Isi {value} solat',
+  'How many do you still owe?': 'Berapa yang masih perlu diqada?',
+  'Save {value} prayers': 'Simpan {value} solat',
+  'Older qada · {value}': 'Qada terdahulu · {value}',
+  'These replacements do not say which missed prayer they were for. When you make up a missed date, you can use one of them so that it is not counted twice.':
+      'Qada ini tidak menyatakan solat tertinggal yang mana. Apabila anda mengqada satu tarikh, anda boleh menggunakannya supaya tidak dikira dua kali.',
   'Each date shows its five prayers. Filled marks are performed or made up, and red marks are missed. The History badge counts missed prayers awaiting qada. Unrecorded prayers do not add a badge.':
       'Setiap tarikh menunjukkan lima solat. Tanda berisi bermakna ditunaikan atau diqada, dan tanda merah bermakna tertinggal. Lencana Sejarah mengira solat tertinggal menunggu qada. Solat belum direkod tidak menambah lencana.',
   'Select a date to edit its prayers using Done and Missed. Weekly and monthly progress is below. Tap today’s calendar date to return to Today.':
       'Pilih tarikh untuk mengemas kini solat menggunakan Selesai dan Tertinggal. Kemajuan mingguan dan bulanan ada di bawah. Tekan tarikh hari ini untuk kembali ke Hari Ini.',
   'Choose a prayer to see its missed dates, newest first. Tap Made up after completing its qada.':
       'Pilih solat untuk melihat tarikh tertinggal, yang terbaharu dahulu. Tekan Sudah qada selepas menunaikan qada.',
-  'Qada also contains replacement history. Unrecorded prayers need attention but never add qada debt.':
-      'Qada juga mengandungi sejarah qada. Solat belum direkod memerlukan perhatian tetapi tidak menambah hutang qada.',
+  'Owe prayers from before you started? Enter them with Add older qada. Qada also shows what you made up, and unrecorded prayers never add to it.':
+      'Ada solat yang perlu diqada sebelum anda mula? Masukkannya dengan Tambah qada terdahulu. Qada juga menunjukkan solat yang sudah diqada, dan solat belum direkod tidak menambahnya.',
 };
