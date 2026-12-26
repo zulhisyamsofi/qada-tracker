@@ -2,6 +2,14 @@
 
 Each version tag identifies one feature edition.
 
+## v1.44.1 — Safer backups
+
+- A backup made to slow the app down can no longer freeze it. History and Qada also stay fast after years of records.
+- Records with times from another time zone open wherever you travel.
+- A backup file's size is checked before it is loaded, and Android no longer keeps a temporary copy of a restored file.
+- A file that is not a backup now gets a plain message, in English and Malay.
+- Other websites can no longer show the web app inside their own pages.
+
 ## v1.44.0 — About page
 
 **Settings → Tools & help → About** replaces the Personal edition line. It has a disclaimer, the source of the prayer times and a note that the app is not affiliated with JAKIM or WaktuSolat, a privacy summary, the copyright notice, and the licenses of the fonts and packages. It is in English and Malay.

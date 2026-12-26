@@ -10,6 +10,8 @@ import java.util.Locale
 /** Journal v1/v2 exemption rules shared by alarms and the native widget. */
 internal object PrayerExemptions {
     private val names = listOf("subuh", "zohor", "asar", "maghrib", "isyak")
+    private val datePattern = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+    private val monthDays = intArrayOf(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
     fun validate(root: JSONObject) {
         require(root.opt("version") is Int && root.getInt("version") in 1..3)
         if (!root.isNull("mutePrayerAlertsWhenExempt")) require(root.opt("mutePrayerAlertsWhenExempt") is Boolean)
@@ -44,9 +46,12 @@ internal object PrayerExemptions {
         }
     }
     private fun validDate(value: String): Boolean {
-        if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(value) || value < "1900-01-01" || value > "2200-12-31") return false
-        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
-        return try { formatter.format(formatter.parse(value)!!) == value } catch (_: Exception) { false }
+        // Runs for every made-up date whenever the journal is read, so it creates no formatter.
+        if (!datePattern.matches(value) || value < "1900-01-01" || value > "2200-12-31") return false
+        val year = value.substring(0, 4).toInt(); val month = value.substring(5, 7).toInt(); val day = value.substring(8, 10).toInt()
+        if (month !in 1..12) return false
+        val leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        return day in 1..(if (month == 2 && leap) 29 else monthDays[month - 1])
     }
     fun covered(root: JSONObject, date: String, prayer: String): Boolean {
         val index = names.indexOf(prayer); require(index >= 0)
@@ -77,10 +82,14 @@ internal object PrayerExemptions {
         val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at))
         return status(root, date, prayer) != "exempt"
     }
-    fun stamp(root: JSONObject): String {
+    /** Changes when an upcoming alert may change. Timetables reach about two months ahead. */
+    fun stamp(root: JSONObject, now: Long): String {
+        val dayMillis = 24 * 60 * 60 * 1000L
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val relevant = formatter.format(Date(now - dayMillis))..formatter.format(Date(now + 90 * dayMillis))
         val parts = mutableListOf(root.optJSONArray("trackingPauses")?.toString() ?: "[]", root.optBoolean("mutePrayerAlertsWhenExempt", true).toString())
         val records = root.getJSONObject("records")
-        for (date in records.keys().asSequence().toList().sorted()) {
+        for (date in records.keys().asSequence().filter { it in relevant }.toList().sorted()) {
             val row = records.getJSONObject(date)
             for (prayer in names) if (row.has(prayer) && (row.getString(prayer) == "exempt" || covered(root, date, prayer))) {
                 parts.add("$date/$prayer:${row.getString(prayer)}")

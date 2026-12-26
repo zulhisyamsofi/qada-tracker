@@ -175,9 +175,59 @@ class Journal {
 
   PrayerStatus status(DateTime day, Prayer p) =>
       records[dateKey(day)]?[p] ??
-      (trackingPauses.any((pause) => pause.contains(day, p))
-          ? PrayerStatus.exempt
-          : PrayerStatus.unrecorded);
+      (_paused(day, p) ? PrayerStatus.exempt : PrayerStatus.unrecorded);
+
+  /// Prayers numbered from the first one of 1 January 1970, so that a pause is
+  /// a plain range of numbers. UTC keeps every day the same length.
+  static int _slot(DateTime day, int prayer) =>
+      DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
+          Duration.millisecondsPerDay *
+          Prayer.values.length +
+      prayer;
+
+  /// Pauses as sorted ranges that never overlap. Screens ask about every
+  /// prayer of every tracked day, so going through all pauses each time froze
+  /// the app for a journal with many of them.
+  late final List<({int first, int last})> _pausedSlots = () {
+    final ranges = [
+      for (final pause in trackingPauses)
+        (
+          first: _slot(pause.from, pause.fromPrayer),
+          last: pause.through == null
+              ? _slot(DateTime(9999), 0)
+              : _slot(pause.through!, pause.throughPrayer),
+        ),
+    ]..sort((a, b) => a.first.compareTo(b.first));
+    final merged = <({int first, int last})>[];
+    for (final range in ranges) {
+      if (merged.isNotEmpty && range.first <= merged.last.last) {
+        final previous = merged.removeLast();
+        merged.add((
+          first: previous.first,
+          last: math.max(previous.last, range.last),
+        ));
+      } else {
+        merged.add(range);
+      }
+    }
+    return merged;
+  }();
+
+  bool _paused(DateTime day, Prayer p) {
+    if (_pausedSlots.isEmpty) return false;
+    final slot = _slot(day, p.index);
+    var low = 0, high = _pausedSlots.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (_pausedSlots[middle].last < slot) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low < _pausedSlots.length && _pausedSlots[low].first <= slot;
+  }
+
   List<Prayer> requiredPrayers(DateTime day) => Prayer.values
       .where((p) => status(day, p) != PrayerStatus.exempt)
       .toList();
@@ -227,14 +277,13 @@ class Journal {
     prayerTimes: prayerTimes ?? this.prayerTimes,
   );
 
-  QadaEntry? replacementFor(DateTime day, Prayer prayer) => replacements
-      .where(
-        (e) =>
-            e.prayer == prayer &&
-            e.missedDate != null &&
-            dateKey(e.missedDate!) == dateKey(day),
-      )
-      .firstOrNull;
+  late final Map<String, QadaEntry> _linked = {
+    for (final e in replacements)
+      if (e.missedDate != null) '${dateKey(e.missedDate!)}/${e.prayer.name}': e,
+  };
+
+  QadaEntry? replacementFor(DateTime day, Prayer prayer) =>
+      _linked['${dateKey(day)}/${prayer.name}'];
   Journal completeMiss(DateTime day, Prayer prayer, DateTime now, String id) {
     if (status(day, prayer) != PrayerStatus.missed ||
         replacementFor(day, prayer) != null) {
@@ -316,6 +365,11 @@ class Journal {
     ).setStatuses(day, {prayer: PrayerStatus.performed}, now);
   }
 
+  /// The latest calendar day a moment can fall on. A UTC time is a different
+  /// day in different places, and a saved journal must open in all of them.
+  static DateTime _latestDay(DateTime moment) =>
+      dayOnly(moment.isUtc ? moment.add(const Duration(hours: 14)) : moment);
+
   Journal checked() {
     final linked = <String>{};
     for (final entry in replacements.where((e) => e.missedDate != null)) {
@@ -324,7 +378,7 @@ class Journal {
           entry.older ||
           !linked.add('${dateKey(day)}/${entry.prayer.name}') ||
           records[dateKey(day)]?[entry.prayer] != PrayerStatus.missed ||
-          dayOnly(entry.completedAt.toLocal()).isBefore(dayOnly(day))) {
+          _latestDay(entry.completedAt).isBefore(dayOnly(day))) {
         throw const FormatException(
           'Invalid or duplicate linked qada replacement.',
         );
@@ -544,8 +598,7 @@ class Journal {
         for (final p in Prayer.values) {
           final recorded = row?[p] ?? PrayerStatus.unrecorded;
           if (recorded == PrayerStatus.exempt ||
-              recorded == PrayerStatus.unrecorded &&
-                  trackingPauses.any((pause) => pause.contains(day, p))) {
+              recorded == PrayerStatus.unrecorded && _paused(day, p)) {
             exempt[p.index]++;
           } else if (recorded == PrayerStatus.unrecorded) {
             owed[p.index]++;
@@ -607,20 +660,22 @@ class Journal {
       .toList();
 
   /// Confirmed past misses without dated qada completions.
+  ///
+  /// Goes through the records only: a miss is always recorded, and every
+  /// screen asks for this, however long ago tracking began.
   Map<DateTime, int> pendingPrayerCounts(DateTime now) {
-    final settled = {
-      for (final entry in replacements)
-        if (entry.missedDate != null)
-          '${dateKey(entry.missedDate!)}/${entry.prayer.name}',
-    };
+    final today = dateKey(now);
+    final past = records.keys.where((day) => day.compareTo(today) < 0).toList()
+      ..sort();
     return {
-      for (final day in days(now))
-        if (day.isBefore(dayOnly(now)))
-          day: Prayer.values.where((p) {
-            final value = status(day, p);
-            return value == PrayerStatus.missed &&
-                !settled.contains('${dateKey(day)}/${p.name}');
-          }).length,
+      for (final day in past)
+        parseDay(day): records[day]!.entries
+            .where(
+              (e) =>
+                  e.value == PrayerStatus.missed &&
+                  !_linked.containsKey('$day/${e.key.name}'),
+            )
+            .length,
     }..removeWhere((day, count) => count == 0);
   }
 
@@ -649,6 +704,32 @@ class Journal {
   String encode() => jsonEncode(toJson());
   String export() => const JsonEncoder.withIndent('  ').convert(toJson());
 
+  /// More than anyone records in a lifetime. A file beyond this was made to
+  /// slow the app down. Saved journals are not limited, so none gets locked out.
+  static const maxBackupPauses = 2000, maxBackupReplacements = 50000;
+
+  /// Reads a file chosen by the user. Its messages are shown as they are.
+  static Journal decodeBackup(String source) {
+    final Journal journal;
+    try {
+      journal = decode(source);
+    } on FormatException catch (error) {
+      if (error.message == _unsupportedVersion) rethrow;
+      throw const FormatException(
+        'This file is not a valid Qada Tracker backup. Your records were not changed.',
+      );
+    }
+    if (journal.trackingPauses.length > maxBackupPauses ||
+        journal.replacements.length > maxBackupReplacements) {
+      throw const FormatException(
+        'This backup has more entries than the app can open. Your records were not changed.',
+      );
+    }
+    return journal;
+  }
+
+  static const _unsupportedVersion = 'Unsupported backup version.';
+
   /// Dates are never compared with the phone's clock. A wrong clock must not
   /// lock the user out of records that were saved with a later date.
   static Journal decode(String source) {
@@ -659,7 +740,7 @@ class Journal {
           (root['version'] != 1 &&
               root['version'] != 2 &&
               root['version'] != 3)) {
-        throw const FormatException('Unsupported backup version.');
+        throw const FormatException(_unsupportedVersion);
       }
       final start = parseDay(root['startDate'] as String);
       if (root['version'] == 1 &&
@@ -719,7 +800,7 @@ class Journal {
             n is! int ||
             n <= 0 ||
             n > 1000000000 ||
-            time.isBefore(earliestJournalDay) ||
+            time.year < earliestJournalDay.year ||
             time.year > 2200) {
           throw const FormatException('Invalid replacement entry.');
         }
