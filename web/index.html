@@ -12,6 +12,25 @@
 </head>
 <body>
   <div id="loading" role="status">Loading Qada Tracker demo…</div>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Another website could show the app inside its own page and trick someone
+    // into tapping its buttons. Pages on this address may still embed it.
+    (() => {
+      let trusted = window.top === window.self;
+      try { trusted ||= window.top.location.origin === window.location.origin; } catch { /* Another origin. */ }
+      if (trusted) {
+        const app = document.createElement('script');
+        app.src = 'flutter_bootstrap.js';
+        document.body.append(app);
+      } else {
+        const open = document.createElement('a');
+        open.href = window.location.href;
+        open.target = '_blank';
+        open.rel = 'noopener';
+        open.textContent = 'Open Qada Tracker';
+        document.getElementById('loading').replaceChildren(open);
+      }
+    })();
+  </script>
 </body>
 </html>

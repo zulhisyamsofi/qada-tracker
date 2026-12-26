@@ -62,7 +62,7 @@ internal object PrayerTimeAlarms {
             return
         }
         val calendar = PrayerTimeStore.calendar(context)?.takeIf { it.key == config.key }
-        val stamp = "${config.key}|${calendar?.fetchedAt}|${PrayerReminders.exactAllowed(context)}|${config.notificationMask}|${config.journal?.let { PrayerExemptions.stamp(it) }}"
+        val stamp = "${config.key}|${calendar?.fetchedAt}|${PrayerReminders.exactAllowed(context)}|${config.notificationMask}|${config.journal?.let { PrayerExemptions.stamp(it, now) }}"
         if (!force && prefs(context).getString("stamp", null) == stamp) return
         val sourceChanged = prefs(context).getString("source", null) != config.key
         cancel(context, clearNotifications = sourceChanged)
