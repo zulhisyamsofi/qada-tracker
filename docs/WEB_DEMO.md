@@ -32,6 +32,8 @@ No ChatGPT Sites publishing tool is available in the current session. If its int
 
 The application has not been deployed by this change. Publishing to a particular service needs its deployment capability and an actual successful upload. This work does not change repository visibility, create a GitHub release, or publish on Google Play.
 
+The page does not start inside a frame on another origin; it shows a link that opens it in its own tab instead. Pages on the same origin may embed it.
+
 ## Validation evidence
 
 The complete Flutter suite passed **158 tests** after introducing the demo/frame; targeted controller/linked-record tests also passed after fixing JavaScript ID generation. Static analysis and an Android debug APK build passed. The web release build and static ZIP packaging passed.

@@ -223,7 +223,12 @@ class _JournalHomeState extends ConsumerState<JournalHome>
             persist: false,
             duration: const Duration(seconds: 4),
             content: Text(
-              tr(context, error.toString().replaceFirst('Bad state: ', '')),
+              tr(
+                context,
+                error is FormatException
+                    ? error.message
+                    : error.toString().replaceFirst('Bad state: ', ''),
+              ),
             ),
           ),
         );
@@ -1223,10 +1228,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         !selectedDay!.isBefore(earliestJournalDay) &&
         selectedDay!.isBefore(today);
     final selected = hasSelection ? selectedDay! : yesterday;
+    final tracked = j.days(today).toSet();
     final firstDay =
-        !hasSelection && !j.days(today).any((day) => day.isBefore(today));
+        !hasSelection && !tracked.any((day) => day.isBefore(today));
     final mint = MintPalette.of(context);
-    final tracked = mint == null ? const <DateTime>{} : j.days(today).toSet();
     void openToday() => setState(() {
       tab = 0;
       selectedDay = null;
@@ -1236,9 +1241,8 @@ class _JournalHomeState extends ConsumerState<JournalHome>
       showSelection: !firstDay,
       today: today,
       pendingPrayerCounts: pendingCounts,
-      exemptDays: j.days(today).where(j.fullyExempt).toSet(),
-      completedDays: j
-          .days(today)
+      exemptDays: tracked.where(j.fullyExempt).toSet(),
+      completedDays: tracked
           .where(
             (day) => Prayer.values.every(
               (p) =>
@@ -2250,7 +2254,7 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     await act(() async {
       final contents = await ref.read(backupFilesProvider).read();
       if (contents == null) return;
-      final validated = Journal.decode(contents);
+      final validated = Journal.decodeBackup(contents);
       if (!mounted ||
           !await confirm(
             'Replace your journal?',

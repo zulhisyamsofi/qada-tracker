@@ -409,6 +409,12 @@ const malay = <String, String>{
   "Invalid backup contents. No data was changed.":
       "Kandungan sandaran tidak sah. Tiada data diubah.",
   "Unsupported backup version.": "Versi sandaran tidak disokong.",
+  "Choose a readable backup smaller than 10 MB.":
+      "Pilih sandaran yang boleh dibaca dan lebih kecil daripada 10 MB.",
+  "This file is not a valid Qada Tracker backup. Your records were not changed.":
+      "Fail ini bukan sandaran Qada Tracker yang sah. Rekod anda tidak diubah.",
+  "This backup has more entries than the app can open. Your records were not changed.":
+      "Sandaran ini mempunyai lebih banyak entri daripada yang boleh dibuka oleh aplikasi. Rekod anda tidak diubah.",
   "Choose a valid daily reminder time.":
       "Pilih waktu peringatan harian yang sah.",
   "Choose the first prayer to track.": "Pilih solat pertama untuk direkod.",
