@@ -81,25 +81,32 @@ class PrayerTimeSettings {
     ),
     this.notifications = false,
     this.notificationMask = 31,
+    this.checks = false,
   });
   final PrayerPlace place;
   final bool notifications;
 
   /// One bit per prayer in prayerApiNames order. Preferences survive master-off.
   final int notificationMask;
+
+  /// Asks about an unrecorded prayer 15 minutes before its time ends.
+  final bool checks;
   PrayerTimeSettings copy({
     PrayerPlace? place,
     bool? notifications,
     int? notificationMask,
+    bool? checks,
   }) => PrayerTimeSettings(
     place: place ?? this.place,
     notifications: notifications ?? this.notifications,
     notificationMask: notificationMask ?? this.notificationMask,
+    checks: checks ?? this.checks,
   );
   Map<String, dynamic> toJson() => {
     'place': place.toJson(),
     'notifications': notifications,
     'notificationMask': notificationMask,
+    'checks': checks,
   };
   static PrayerTimeSettings fromJson(Map<String, dynamic> json) {
     final mask = json['notificationMask'] ?? 31;
@@ -110,6 +117,8 @@ class PrayerTimeSettings {
       place: PrayerPlace.fromJson(json['place'] as Map<String, dynamic>),
       notifications: json['notifications'] as bool,
       notificationMask: mask,
+      // Journals from before this setting follow the prayer-time alerts.
+      checks: (json['checks'] ?? json['notifications']) as bool,
     );
   }
 }

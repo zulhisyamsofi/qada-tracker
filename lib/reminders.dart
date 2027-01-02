@@ -10,6 +10,7 @@ class ReminderAccess {
     this.error,
     this.prayerTimesNotifications,
     this.appNotifications,
+    this.checkNotifications,
   });
 
   /// App permission combined with the daily check-in channel setting.
@@ -20,6 +21,9 @@ class ReminderAccess {
 
   /// Global Android app permission, independent of either channel.
   final bool? appNotifications;
+
+  /// Same, for the unmarked prayer reminder channel.
+  final bool? checkNotifications;
 }
 
 /// Android owns the alarms and checks SQLite at delivery, even without Flutter.
@@ -88,6 +92,7 @@ class ReminderService {
         exactAlarms: result?['exactAlarms'] == true,
         prayerTimesNotifications: result?['prayerNotifications'] as bool?,
         appNotifications: result?['appNotifications'] as bool?,
+        checkNotifications: result?['checkNotifications'] as bool?,
         error: _error == null && _prayerError == null
             ? null
             : [

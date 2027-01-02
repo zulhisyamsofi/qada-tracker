@@ -12,11 +12,12 @@ internal object PrayerWidgetPolicy {
     val prayers = listOf("subuh", "zohor", "asar", "maghrib", "isyak")
     val labels = listOf("Subuh", "Zohor", "Asar", "Maghrib", "Isyak")
 
-    fun nextMidnight(now: Calendar): Calendar = (now.clone() as Calendar).apply {
+    fun midnight(now: Calendar): Calendar = (now.clone() as Calendar).apply {
         add(Calendar.DAY_OF_MONTH, 1)
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 1); set(Calendar.MILLISECOND, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }
+    fun nextMidnight(now: Calendar): Calendar = midnight(now).apply { set(Calendar.SECOND, 1) }
 
     private fun validDay(day: String): Boolean {
         if (!Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}").matches(day)) return false
