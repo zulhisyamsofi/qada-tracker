@@ -7,7 +7,7 @@ import 'prayer_times_controller.dart';
 import 'reminders.dart';
 import 'ui/settings_group.dart';
 
-/// Both reminder preferences and their shared Android access controls.
+/// The three reminder preferences and their shared Android access controls.
 class ReminderSettings extends ConsumerStatefulWidget {
   const ReminderSettings({super.key});
   @override
@@ -61,6 +61,21 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
         .change((j) => j.copy(reminderEnabled: enabled));
   });
 
+  Future<void> checks(bool enabled) => action(() async {
+    final service = ref.read(reminderServiceProvider);
+    if (enabled && !await service.requestNotifications()) {
+      throw const FormatException(
+        'Notifications are blocked. Enable them in Android notification settings.',
+      );
+    }
+    if (!mounted) return;
+    await ref
+        .read(journalProvider.notifier)
+        .change(
+          (j) => j.copy(prayerTimes: j.prayerTimes.copy(checks: enabled)),
+        );
+  });
+
   Future<void> chooseDailyTime() async {
     final minutes = ref.read(journalProvider).requireValue.reminderMinutes;
     final selected = await showTimePicker(
@@ -95,7 +110,10 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
     final j = ref.watch(journalProvider).requireValue;
     final service = ref.watch(reminderServiceProvider);
     final access = ref.watch(reminderAccessProvider).asData?.value;
-    final enabled = j.reminderEnabled || j.prayerTimes.notifications;
+    final enabled =
+        j.reminderEnabled ||
+        j.prayerTimes.notifications ||
+        j.prayerTimes.checks;
     final dailyTime = TimeOfDay(
       hour: j.reminderMinutes ~/ 60,
       minute: j.reminderMinutes % 60,
@@ -107,12 +125,13 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
         (!(access.appNotifications ?? access.notifications) ||
             (j.prayerTimes.notifications &&
                 access.prayerTimesNotifications == false) ||
+            (j.prayerTimes.checks && access.checkNotifications == false) ||
             (j.reminderEnabled && !access.notifications));
     final statusMessages = <String>[
       if (j.prayerTimes.notifications && j.prayerTimes.notificationMask == 0)
         'No prayer alerts selected.',
       if (!service.supported) 'Reminders are available on Android.',
-      if (!enabled) 'Both reminders are off.',
+      if (!enabled) 'All reminders are off.',
       if (access?.error != null) access!.error!,
       if (enabled &&
           access != null &&
@@ -121,6 +140,8 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
       if (j.prayerTimes.notifications &&
           access?.prayerTimesNotifications == false)
         'The Prayer times notification channel is blocked.',
+      if (j.prayerTimes.checks && access?.checkNotifications == false)
+        'Unmarked prayer reminders are blocked in Android settings.',
       if (j.reminderEnabled && access != null && !access.notifications)
         'Daily check-in notifications are blocked in Android settings.',
       if (enabled && access != null && !access.exactAlarms)
@@ -142,6 +163,19 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
               : (value) => action(
                   () => updatePrayerNotifications(ref, enabled: value),
                 ),
+        ),
+        SwitchListTile(
+          key: const ValueKey('prayer-check-toggle'),
+          secondary: const SettingsIcon(Icons.help_outline_rounded),
+          title: Text(tr(context, 'Unmarked prayer reminder')),
+          subtitle: Text(
+            tr(
+              context,
+              '15 minutes before a prayer’s time ends, if you haven’t marked it.',
+            ),
+          ),
+          value: j.prayerTimes.checks,
+          onChanged: busy || !service.supported ? null : checks,
         ),
         SwitchListTile(
           key: const ValueKey('daily-check-in-toggle'),

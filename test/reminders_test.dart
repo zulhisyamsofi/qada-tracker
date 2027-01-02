@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qada_tracker/model.dart';
+import 'package:qada_tracker/prayer_times_models.dart';
 import 'package:qada_tracker/reminders.dart';
 
 void main() {
@@ -53,6 +54,39 @@ void main() {
       expect(calls.any((c) => c.method == 'openNotificationSettings'), isTrue);
       await service.sync(false);
       expect(calls.last.arguments, {'enabled': false});
+    },
+  );
+  test('an Isyak reminder tap asks the app to open History', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'initialHistoryTap') return true;
+      if (call.method == 'access') return {'checkNotifications': false};
+      return null;
+    });
+    final service = ReminderService(channel: channel, supported: true);
+    expect(await service.initialHistoryTap(), isTrue);
+    expect((await service.access()).checkNotifications, isFalse);
+    var opened = 0;
+    service.onOpenHistory = () => opened++;
+    await messenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(const MethodCall('openHistory')),
+      (_) {},
+    );
+    expect(opened, 1);
+  });
+  test(
+    'old journals follow the prayer-time alerts until a choice is saved',
+    () {
+      final now = DateTime(2026, 11, 14);
+      for (final alerts in [true, false]) {
+        final root = Journal(
+          startDate: now,
+          prayerTimes: PrayerTimeSettings(notifications: alerts),
+        ).toJson();
+        expect(Journal.decode(jsonEncode(root)).prayerTimes.checks, isFalse);
+        (root['prayerTimes'] as Map).remove('checks');
+        expect(Journal.decode(jsonEncode(root)).prayerTimes.checks, alerts);
+      }
     },
   );
   test(

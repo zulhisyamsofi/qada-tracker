@@ -10,6 +10,7 @@ class ReminderAccess {
     this.error,
     this.prayerTimesNotifications,
     this.appNotifications,
+    this.checkNotifications,
   });
 
   /// App permission combined with the daily check-in channel setting.
@@ -20,6 +21,9 @@ class ReminderAccess {
 
   /// Global Android app permission, independent of either channel.
   final bool? appNotifications;
+
+  /// Same, for the unmarked prayer reminder channel.
+  final bool? checkNotifications;
 }
 
 /// Android owns the alarms and checks SQLite at delivery, even without Flutter.
@@ -32,6 +36,7 @@ class ReminderService {
       this.channel.setMethodCallHandler((call) async {
         if (call.method == 'openToday') onOpenToday?.call();
         if (call.method == 'openPrayerTimes') onOpenPrayerTimes?.call();
+        if (call.method == 'openHistory') onOpenHistory?.call();
       });
     }
   }
@@ -41,10 +46,13 @@ class ReminderService {
   String? _prayerError;
   void Function()? onOpenToday;
   void Function()? onOpenPrayerTimes;
-  Future<bool> initialPrayerTimesTap() async {
+  void Function()? onOpenHistory;
+  Future<bool> initialPrayerTimesTap() => _initialTap('initialPrayerTimesTap');
+  Future<bool> initialHistoryTap() => _initialTap('initialHistoryTap');
+  Future<bool> _initialTap(String method) async {
     if (!supported) return false;
     try {
-      return await channel.invokeMethod<bool>('initialPrayerTimesTap') == true;
+      return await channel.invokeMethod<bool>(method) == true;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -88,6 +96,7 @@ class ReminderService {
         exactAlarms: result?['exactAlarms'] == true,
         prayerTimesNotifications: result?['prayerNotifications'] as bool?,
         appNotifications: result?['appNotifications'] as bool?,
+        checkNotifications: result?['checkNotifications'] as bool?,
         error: _error == null && _prayerError == null
             ? null
             : [

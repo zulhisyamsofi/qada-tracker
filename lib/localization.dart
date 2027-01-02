@@ -219,7 +219,14 @@ const malay = <String, String>{
   'Daily check-in time': 'Waktu peringatan harian',
   'Notify me for': 'Ingatkan saya untuk',
   'No prayer alerts selected.': 'Tiada peringatan solat dipilih.',
-  'Both reminders are off.': 'Kedua-dua peringatan dimatikan.',
+  'All reminders are off.': 'Semua peringatan dimatikan.',
+  'Unmarked prayer reminder': 'Peringatan solat belum ditandakan',
+  '15 minutes before a prayer’s time ends, if you haven’t marked it.':
+      '15 minit sebelum waktu solat tamat, jika anda belum menandakannya.',
+  'Unmarked prayer reminders are blocked in Android settings.':
+      'Peringatan solat belum ditandakan disekat dalam tetapan Android.',
+  'Get an alert at each of the five prayer times, and a question 15 minutes before a prayer’s time ends if you haven’t marked it. Choose the place whose timetable you want to follow.':
+      'Terima peringatan pada setiap lima waktu solat, dan satu soalan 15 minit sebelum waktu solat tamat jika anda belum menandakannya. Pilih tempat yang jadualnya ingin anda ikuti.',
   '{value} · phone local time': '{value} · waktu tempatan telefon',
   '{value} · if any of today’s prayers are still unrecorded.':
       '{value} · jika ada solat hari ini belum direkod.',

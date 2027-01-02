@@ -7,6 +7,7 @@ import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/main.dart';
 import 'package:qada_tracker/model.dart';
 import 'package:qada_tracker/reminders.dart';
+import 'package:qada_tracker/ui/history_calendar.dart';
 import 'package:qada_tracker/walkthrough.dart';
 import 'support/prayer_times.dart';
 import 'theme_ui_test.dart' show fonts, capture, captureKey;
@@ -23,13 +24,15 @@ class ConsentReminders extends ReminderService {
   }) : super(supported: true);
   final bool granted, appAllowed, channelAllowed;
   final bool? dailyAllowed;
-  bool exact = false;
+  bool exact = false, historyTap = false;
   int requests = 0,
       prayerSyncs = 0,
       alarmSettings = 0,
       notificationSettings = 0;
   @override
   Future<void> sync(bool enabled) async {}
+  @override
+  Future<bool> initialHistoryTap() async => historyTap;
   @override
   Future<void> syncPrayerTimes() async {
     prayerSyncs++;
@@ -123,6 +126,7 @@ void main() {
         expect(find.text('Review your History'), findsOneWidget);
         var journal = await db.load(now);
         expect(journal.prayerTimes.notifications, isTrue);
+        expect(journal.prayerTimes.checks, isTrue);
         expect(journal.prayerTimes.place.id, 'johor_bahru');
         expect(journal.reminderEnabled, isFalse);
         expect(journal.records, isEmpty);
@@ -145,6 +149,7 @@ void main() {
         );
         await tester.ensureVisible(prayerToggle);
         await tester.pumpAndSettle();
+        await capture(tester, 'notification-settings');
         await tester.tap(prayerToggle);
         await tester.pumpAndSettle();
         journal = await db.load(now);
@@ -161,6 +166,33 @@ void main() {
       }
     },
   );
+
+  for (final cold in [true, false]) {
+    testWidgets('Isyak reminder tap opens yesterday in History (cold: $cold)', (
+      tester,
+    ) async {
+      phone(tester);
+      final db = JournalDatabase(NativeDatabase.memory());
+      final service = ConsentReminders()..historyTap = cold;
+      await db.save(Journal(startDate: DateTime(2026, 11, 10)));
+      try {
+        await tester.pumpWidget(app(db, service));
+        await tester.pumpAndSettle();
+        if (!cold) {
+          expect(find.byType(HistoryCalendar), findsNothing);
+          service.onOpenHistory!();
+          await tester.pumpAndSettle();
+        }
+        final calendar = tester.widget<HistoryCalendar>(
+          find.byType(HistoryCalendar),
+        );
+        expect(calendar.selectedDate, DateTime(2026, 11, 13));
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await db.close();
+      }
+    });
+  }
 
   testWidgets(
     'blocked daily check-in channel does not prevent opting into prayer alerts',

@@ -55,13 +55,15 @@ internal object PrayerTimeAlarms {
     fun configure(context: Context, force: Boolean = false, now: Long = System.currentTimeMillis()) {
         channel(context)
         val config = PrayerTimeStore.config(context)
+        val calendar = PrayerTimeStore.calendar(context)?.takeIf { it.key == config?.key }
+        PrayerChecks.configure(context, config, calendar, now)
         if (config == null || !config.enabled) {
             cancel(context)
             prefs(context).edit().remove("stamp").remove("source").apply()
-            refreshWork(context, null, null, now, false)
+            // The unmarked prayer reminder needs an up-to-date timetable too.
+            refreshWork(context, config?.takeIf { it.checks }, calendar, now, false)
             return
         }
-        val calendar = PrayerTimeStore.calendar(context)?.takeIf { it.key == config.key }
         val stamp = "${config.key}|${calendar?.fetchedAt}|${PrayerReminders.exactAllowed(context)}|${config.notificationMask}|${config.journal?.let { PrayerExemptions.stamp(it, now) }}"
         if (!force && prefs(context).getString("stamp", null) == stamp) return
         val sourceChanged = prefs(context).getString("source", null) != config.key
@@ -152,6 +154,7 @@ class PrayerTimeReceiver : BroadcastReceiver() {
         Thread {
             try {
                 if (intent.action == PrayerTimeAlarms.CHECK) PrayerTimeAlarms.deliver(context.applicationContext, intent)
+                else if (intent.action == PrayerChecks.CHECK) PrayerChecks.deliver(context.applicationContext)
                 else PrayerTimeAlarms.configure(context.applicationContext, force = true)
             } catch (error: Exception) { Log.w("PrayerTimeAlarms", "Unable to schedule prayer alerts", error) }
             finally { pending.finish() }

@@ -145,13 +145,35 @@ void main() {
       await tester.pumpAndSettle();
       expect((await db.load(now)).prayerTimes.notifications, isTrue);
       expect((await db.load(now)).reminderEnabled, isTrue);
+      // Turning alerts on in Settings leaves the other reminders alone.
+      final check = find.byKey(const ValueKey('prayer-check-toggle'));
+      expect(tester.widget<SwitchListTile>(check).value, isFalse);
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect((await db.load(now)).prayerTimes.checks, isTrue);
+      expect((await db.load(now)).prayerTimes.notifications, isTrue);
+      service.currentAccess = const ReminderAccess(
+        notifications: true,
+        exactAlarms: true,
+        checkNotifications: false,
+      );
+      container.invalidate(reminderAccessProvider);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Unmarked prayer reminders are blocked in Android settings.'),
+        findsOneWidget,
+      );
+      expect(find.text('Android notification settings'), findsOneWidget);
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect((await db.load(now)).prayerTimes.checks, isFalse);
       await tester.tap(daily);
       await tester.pumpAndSettle();
       expect((await db.load(now)).prayerTimes.notifications, isTrue);
       expect((await db.load(now)).reminderEnabled, isFalse);
       await tester.tap(prayer);
       await tester.pumpAndSettle();
-      expect(find.text('Both reminders are off.'), findsOneWidget);
+      expect(find.text('All reminders are off.'), findsOneWidget);
       expect((await db.load(now)).prayerTimes.notifications, isFalse);
       expect((await db.load(now)).reminderEnabled, isFalse);
     } finally {
@@ -199,6 +221,7 @@ void main() {
         expect(find.text('Send test notification'), findsNothing);
         expect(find.text('Reschedule alerts'), findsNothing);
         expect(find.text('Android notification settings'), findsNothing);
+        await tester.ensureVisible(find.text('Allow alarms & reminders'));
         await tester.tap(find.text('Allow alarms & reminders'));
         await tester.pumpAndSettle();
         expect(service.alarmSettings, 1);
@@ -211,6 +234,7 @@ void main() {
         container.invalidate(reminderAccessProvider);
         await tester.pumpAndSettle();
         expect(find.text('Allow alarms & reminders'), findsNothing);
+        await tester.ensureVisible(find.text('Android notification settings'));
         await tester.tap(find.text('Android notification settings'));
         await tester.pumpAndSettle();
         expect(service.notificationSettings, 1);

@@ -83,6 +83,10 @@ class MainActivity : FlutterActivity() {
                             result.success(intent.getBooleanExtra(PrayerTimeAlarms.OPEN, false))
                             intent.removeExtra(PrayerTimeAlarms.OPEN)
                         }
+                        "initialHistoryTap" -> {
+                            result.success(intent.getBooleanExtra(PrayerChecks.OPEN_HISTORY, false))
+                            intent.removeExtra(PrayerChecks.OPEN_HISTORY)
+                        }
                         "access" -> result.success(PrayerReminders.access(this@MainActivity))
                         "requestNotifications" -> {
                             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -121,6 +125,7 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         if (intent.getBooleanExtra(PrayerTimeAlarms.OPEN, false)) channel?.invokeMethod("openPrayerTimes", null)
         if (intent.getBooleanExtra(PrayerReminders.OPEN_TODAY, false)) channel?.invokeMethod("openToday", null)
+        if (intent.getBooleanExtra(PrayerChecks.OPEN_HISTORY, false)) channel?.invokeMethod("openHistory", null)
     }
     override fun onDestroy() {
         permissionResult?.success(false)
