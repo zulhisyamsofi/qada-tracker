@@ -14,6 +14,14 @@ Android has five widget designs, and you can place any mix of them. Add them fro
 
 The widgets now show prayer times, use the app's font, and move to the next prayer when it starts. Missed is red in every theme.
 
+## v1.45.0 — Unmarked prayer reminder
+
+Fifteen minutes before a prayer's time ends, Android asks "Have you prayed Asar?" if that prayer is still unmarked. A prayer marked Done or Missed, in the app or on the widget, is never asked about, and neither is an exempt one. Marking the prayer removes the question.
+
+- Zohor, Asar, and Maghrib end when the next prayer starts. Subuh ends at sunrise. Isyak is asked about 15 minutes before midnight.
+- **Mark as done** on the notification records the prayer without opening the app.
+- **Settings → Notifications → Unmarked prayer reminder** turns it on or off. It starts on for anyone who already has prayer-time notifications on, and off for everyone else.
+
 ## v1.44.1 — Safer backups
 
 - A backup made to slow the app down can no longer freeze it. History and Qada also stay fast after years of records.

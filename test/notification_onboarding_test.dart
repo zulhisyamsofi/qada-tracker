@@ -123,6 +123,7 @@ void main() {
         expect(find.text('Review your History'), findsOneWidget);
         var journal = await db.load(now);
         expect(journal.prayerTimes.notifications, isTrue);
+        expect(journal.prayerTimes.checks, isTrue);
         expect(journal.prayerTimes.place.id, 'johor_bahru');
         expect(journal.reminderEnabled, isFalse);
         expect(journal.records, isEmpty);
@@ -145,6 +146,7 @@ void main() {
         );
         await tester.ensureVisible(prayerToggle);
         await tester.pumpAndSettle();
+        await capture(tester, 'notification-settings');
         await tester.tap(prayerToggle);
         await tester.pumpAndSettle();
         journal = await db.load(now);

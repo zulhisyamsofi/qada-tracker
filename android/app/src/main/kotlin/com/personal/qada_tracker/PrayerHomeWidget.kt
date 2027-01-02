@@ -69,6 +69,8 @@ open class PrayerHomeWidget : AppWidgetProvider() {
                             try {
                                 PrayerWidgetStore.read(context)?.let { PrayerReminders.sync(context, it.optBoolean("reminderEnabled", false)) }
                             } catch (error: Exception) { Log.w("PrayerWidget", "Could not refresh check-in reminder", error) }
+                            try { PrayerChecks.configure(context) }
+                            catch (error: Exception) { Log.w("PrayerWidget", "Could not refresh unmarked prayer reminder", error) }
                         }
                         val label = PrayerWidgetPolicy.labels[PrayerWidgetPolicy.prayers.indexOf(prayer)]
                         val malay = try { PrayerWidgetStore.read(context)?.optString("language") == "ms" } catch (_: Exception) { false }

@@ -25,7 +25,15 @@ internal object PrayerWidgetStore {
 
     fun toggle(context: Context, prayer: String, expectedDay: String,
                 clock: () -> Calendar = { Calendar.getInstance() }): WidgetWriteResult =
-        write(context, prayer, expectedDay, clock) { root, date, times, now ->
+        toggle(context, prayer, expectedDay, clock, markOnly = false)
+
+    /** Marks an unrecorded prayer performed. Any existing record is left alone. */
+    fun mark(context: Context, prayer: String, expectedDay: String,
+                clock: () -> Calendar = { Calendar.getInstance() }): WidgetWriteResult =
+        toggle(context, prayer, expectedDay, clock, markOnly = true)
+
+    private fun toggle(context: Context, prayer: String, expectedDay: String, clock: () -> Calendar, markOnly: Boolean): WidgetWriteResult =
+        write(context, prayer, expectedDay, clock, markOnly = markOnly) { root, date, times, now ->
             if (PrayerWidgetPolicy.status(root, date, prayer) == "performed") WidgetWriteResult.CLEARED
             // It only rejects a tap it proves is early: without a
             // matching timetable the tap is accepted, as in the app.
@@ -42,7 +50,7 @@ internal object PrayerWidgetStore {
             else WidgetWriteResult.MISSED
         }
 
-    private fun write(context: Context, prayer: String, expectedDay: String, clock: () -> Calendar, missed: Boolean = false,
+    private fun write(context: Context, prayer: String, expectedDay: String, clock: () -> Calendar, missed: Boolean = false, markOnly: Boolean = false,
                 check: (JSONObject, String, List<PrayerSlot>?, Long) -> WidgetWriteResult): WidgetWriteResult {
         require(prayer in PrayerWidgetPolicy.prayers)
         val db = JournalFile.openExisting(context, writable = true) ?: return WidgetWriteResult.UNAVAILABLE
@@ -57,6 +65,7 @@ internal object PrayerWidgetStore {
                 val root = read(db) ?: return WidgetWriteResult.UNAVAILABLE
                 PrayerWidgetPolicy.validate(root, date)
                 if (PrayerWidgetPolicy.status(root, date, prayer) == "exempt") return WidgetWriteResult.EXEMPT
+                if (markOnly && PrayerWidgetPolicy.status(root, date, prayer) != "unrecorded") return WidgetWriteResult.SAVED
                 // Check the saved source and dated timetable under the same
                 // write lock as the journal. No network or Flutter is needed.
                 val result = check(root, date, times(db, root, date), now.timeInMillis)

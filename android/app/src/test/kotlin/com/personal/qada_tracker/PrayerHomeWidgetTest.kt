@@ -401,6 +401,26 @@ class PrayerHomeWidgetTest {
         assertEquals("unrecorded", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, date, "isyak"))
     }
 
+    @Test fun theReminderButtonRefreshesEveryDesign() {
+        WidgetKind.entries.forEachIndexed { i, kind -> bind(70 + i, kind) }
+        val date = ReminderPolicy.day(Calendar.getInstance())
+        val root = journal().put("startDate", date)
+        root.getJSONObject("records").remove("2026-11-12")
+        save(root)
+        PrayerHomeWidget.refreshAll(context)
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        // Every saved time in this test is midnight, so Isyak is the current prayer.
+        val shown = listOf(R.id.widget_isyak, R.id.widget_isyak_wide, R.id.widget_root, R.id.widget_now, R.id.widget_isyak)
+        fun all() = shown.mapIndexed { i, id -> says(manager.getViewFor(70 + i), id) }
+        for (text in all()) assertTrue(text, text.contains("Isyak") && text.contains("unrecorded"))
+        val press = android.content.Intent(PrayerChecks.DONE).putExtra("prayer", "isyak").putExtra("date", date)
+        PrayerChecks.markDone(context, press)
+        for (text in all()) assertTrue(text, text.contains("Isyak") && text.contains("performed"))
+        // A second press leaves the mark in place on all of them.
+        PrayerChecks.markDone(context, press)
+        for (text in all()) assertTrue(text, text.contains("performed"))
+    }
+
     @Test fun pendingIntentsKeepPrayerDateAndWidgetIdentitySeparate() {
         val view = PrayerHomeWidget.views(context, 7, journal(), clock()).apply(context, FrameLayout(context))
         assertTrue(view.findViewById<View>(R.id.widget_subuh).performClick())

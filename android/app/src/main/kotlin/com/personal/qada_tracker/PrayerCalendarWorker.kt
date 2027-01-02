@@ -43,7 +43,7 @@ class PrayerCalendarWorker(context: Context, params: WorkerParameters) : Worker(
     }
     override fun doWork(): Result {
         val config = PrayerTimeStore.config(applicationContext) ?: return Result.success()
-        if (!config.enabled) return Result.success()
+        if (!config.enabled && !config.checks) return Result.success()
         val now = System.currentTimeMillis()
         val cached = PrayerTimeStore.calendar(applicationContext)
         if (cached?.key == config.key && cached.fresh(now)) {

@@ -68,7 +68,7 @@ const walkthroughSteps = [
     'nav-0',
     Icons.notifications_active_outlined,
     'Prayer-time reminders',
-    'Get an alert at each of the five prayer times. Choose the place whose timetable you want to follow.',
+    'Get an alert at each of the five prayer times, and a question 15 minutes before a prayer’s time ends if you haven’t marked it. Choose the place whose timetable you want to follow.',
     'Reminders are selected for first-time setup. Enable & continue asks Android for notification permission. Skipping leaves your existing settings unchanged. You can disable reminders anytime in Settings → Notifications.',
     notificationSetup: true,
   ),
@@ -142,6 +142,7 @@ class _AppWalkthroughState extends ConsumerState<AppWalkthrough> {
         ref,
         enabled: wantNotifications,
         place: notificationPlace,
+        withChecks: true,
       );
       if (!mounted) return;
       setState(() => saving = false);
