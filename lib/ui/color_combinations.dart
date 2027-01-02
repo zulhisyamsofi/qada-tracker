@@ -18,8 +18,7 @@ class Combination {
 /// Missed stays red in every combination, so none of them uses red, orange, or
 /// another colour that could be mistaken for it.
 ///
-/// The home-screen widget repeats these values in
-/// `res/drawable/widget_<name>_*.xml` and `PrayerHomeWidget.kt`.
+/// The home-screen widgets repeat these values in `PrayerWidgetLook.kt`.
 const combinations =
     <AppColor, ({String label, Combination light, Combination dark})>{
       AppColor.mint: (

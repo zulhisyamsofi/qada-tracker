@@ -3,7 +3,6 @@ package com.personal.qada_tracker
 import android.Manifest
 import android.content.Intent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.IntentFilter
 import android.appwidget.AppWidgetManager
@@ -42,9 +41,10 @@ class MainActivity : FlutterActivity() {
                     }
                     "requestPin" -> {
                         val requested = try {
+                            val kind = WidgetKind.valueOf((call.arguments as? String ?: "tiles").uppercase(java.util.Locale.US))
                             val manager = AppWidgetManager.getInstance(this@MainActivity)
                             Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported &&
-                                manager.requestPinAppWidget(ComponentName(this@MainActivity, PrayerHomeWidget::class.java), null, null)
+                                manager.requestPinAppWidget(kind.component(this@MainActivity), null, null)
                         } catch (_: Exception) { false }
                         result.success(requested)
                     }
