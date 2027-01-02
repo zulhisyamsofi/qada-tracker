@@ -41,7 +41,7 @@ class PrayerNotificationTest {
     private fun clock(day: Int = 14, hour: Int = 11, minute: Int = 0) { time = at(day, hour, minute) }
     private fun journal(): JSONObject = JSONObject().put("version", 1).put("startDate", "2026-11-14")
         .put("reminderEnabled", true).put("records", JSONObject())
-        .put("prayerTimes", JSONObject().put("notifications", true).put("place", JSONObject()
+        .put("prayerTimes", JSONObject().put("notifications", true).put("checks", false).put("place", JSONObject()
             .put("key", key).put("label", "Kuala Lumpur").put("latitude", 3.139).put("longitude", 101.6869)))
     private fun save(root: JSONObject = journal()) {
         val slots = (14..30).flatMap { day -> names.mapIndexed { index, prayer ->

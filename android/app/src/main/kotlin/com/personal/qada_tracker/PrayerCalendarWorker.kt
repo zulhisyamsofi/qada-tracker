@@ -43,7 +43,7 @@ class PrayerCalendarWorker(context: Context, params: WorkerParameters) : Worker(
     }
     override fun doWork(): Result {
         val config = PrayerTimeStore.config(applicationContext) ?: return Result.success()
-        if (!config.enabled) return Result.success()
+        if (!config.enabled && !config.checks) return Result.success()
         val now = System.currentTimeMillis()
         val cached = PrayerTimeStore.calendar(applicationContext)
         if (cached?.key == config.key && cached.fresh(now)) {
@@ -72,7 +72,11 @@ class PrayerCalendarWorker(context: Context, params: WorkerParameters) : Worker(
             // Do not let a missing month shorten a saved timetable that reaches further.
             val shorter = cached != null && cached.key == config.key && cached.zone == zone &&
                 cached.coversToday(now) && cached.entries.last().at > validated.entries.last().at
-            if (!shorter && PrayerTimeStore.save(applicationContext, validated)) PrayerTimeAlarms.configure(applicationContext, force = true)
+            if (!shorter && PrayerTimeStore.save(applicationContext, validated)) {
+                PrayerTimeAlarms.configure(applicationContext, force = true)
+                // The widgets show the times too.
+                PrayerHomeWidget.refreshLater(applicationContext)
+            }
             // Keep trying until the next month is available too.
             if (validated.fresh(now)) Result.success() else Result.retry()
         } catch (_: Exception) {

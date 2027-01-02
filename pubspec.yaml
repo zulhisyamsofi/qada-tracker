@@ -1,7 +1,7 @@
 name: qada_tracker
 description: A private, offline prayer journal and qada tracker.
 publish_to: none
-version: 1.44.1+51
+version: 1.46.0+54
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -27,6 +27,7 @@ flutter:
     - assets/fonts/OFL.txt
     - assets/fonts/HostGrotesk-OFL.txt
     - assets/fonts/RedHatDisplay-OFL.txt
+    - assets/widgets/
   fonts:
     - family: Nunito
       fonts:

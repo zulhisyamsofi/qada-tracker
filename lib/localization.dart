@@ -222,7 +222,14 @@ const malay = <String, String>{
   'Daily check-in time': 'Waktu peringatan harian',
   'Notify me for': 'Ingatkan saya untuk',
   'No prayer alerts selected.': 'Tiada peringatan solat dipilih.',
-  'Both reminders are off.': 'Kedua-dua peringatan dimatikan.',
+  'All reminders are off.': 'Semua peringatan dimatikan.',
+  'Unmarked prayer reminder': 'Peringatan solat belum ditandakan',
+  '15 minutes before a prayer’s time ends, or before midnight for Isyak, if you haven’t marked it.':
+      '15 minit sebelum waktu solat tamat, atau sebelum tengah malam bagi Isyak, jika anda belum menandakannya.',
+  'Unmarked prayer reminders are blocked in Android settings.':
+      'Peringatan solat belum ditandakan disekat dalam tetapan Android.',
+  'Get an alert at each of the five prayer times, and a question 15 minutes before a prayer’s time ends if you haven’t marked it. Choose the place whose timetable you want to follow.':
+      'Terima peringatan pada setiap lima waktu solat, dan satu soalan 15 minit sebelum waktu solat tamat jika anda belum menandakannya. Pilih tempat yang jadualnya ingin anda ikuti.',
   '{value} · phone local time': '{value} · waktu tempatan telefon',
   '{value} · if any of today’s prayers are still unrecorded.':
       '{value} · jika ada solat hari ini belum direkod.',
@@ -282,7 +289,7 @@ const malay = <String, String>{
       'Warna lembut untuk rekod pada waktu malam.',
   'Switch to light mode': 'Tukar ke mod cerah',
   'Switch to dark mode': 'Tukar ke mod gelap',
-  'Home-screen widget': 'Widget skrin utama',
+  'Home-screen widgets': 'Widget skrin utama',
   'Five prayer buttons. Tap to mark done.':
       'Lima butang solat. Tekan untuk menandakan selesai.',
   'Add your prayer widget': 'Tambah widget solat anda',
@@ -398,8 +405,24 @@ const malay = <String, String>{
       "Langkah seterusnya membolehkan anda memilih peringatan waktu solat. Tukar tempat atau gunakan lokasi peranti dalam Tetapan → Waktu solat & lokasi. Kedua-dua suis peringatan berada dalam Tetapan → Pemberitahuan.",
   "The review prompt above History’s calendar opens earlier unrecorded prayers. Review one prayer at a time or confirm the remaining prayers together. Untouched dates before tracking began do not create debt.":
       "Pautan semakan di atas kalendar Sejarah membuka solat terdahulu yang belum direkod. Semak satu solat atau sahkan baki solat serentak. Tarikh sebelum mula merekod yang tidak diubah tidak mewujudkan hutang.",
-  "Touch and hold an empty space on your home screen, choose Widgets, then find Qada Tracker. Drag the five-prayer widget onto your home screen. Tap a prayer to toggle between performed and unrecorded for today. Tap the background to open the app.":
-      "Tekan lama ruang kosong pada skrin utama, pilih Widget, kemudian cari Qada Tracker. Seret widget lima solat ke skrin utama. Tekan solat untuk menukar antara ditunaikan dan belum direkod bagi hari ini. Tekan latar untuk membuka aplikasi.",
+  'Touch and hold an empty space on your home screen, choose Widgets, then find Qada Tracker. Drag the design you want onto your home screen. Tap a prayer to mark it done, and tap it again to undo.':
+      'Tekan lama ruang kosong pada skrin utama, pilih Widget, kemudian cari Qada Tracker. Seret reka bentuk pilihan anda ke skrin utama. Tekan solat untuk menandanya selesai, dan tekan sekali lagi untuk buat asal.',
+  'Choose a widget': 'Pilih widget',
+  'Widgets use your colors from Appearance. You can add more than one.':
+      'Widget menggunakan warna anda daripada Paparan. Anda boleh menambah lebih daripada satu.',
+  'Tiles': 'Jubin',
+  'All five prayers and their times. Tap a prayer to mark it done.':
+      'Kelima-lima solat dan waktunya. Tekan solat untuk menandanya selesai.',
+  'A slim bar. The current prayer opens wider.':
+      'Bar nipis. Solat semasa dipaparkan lebih lebar.',
+  'The smallest. Tap to mark the current prayer done.':
+      'Paling kecil. Tekan untuk menanda solat semasa selesai.',
+  'Now': 'Sekarang',
+  'The current prayer large, with the other four below.':
+      'Solat semasa dipaparkan besar, dengan empat yang lain di bawah.',
+  'Rows': 'Baris',
+  'A small Today screen, with Done and Missed for each prayer.':
+      'Skrin Hari Ini yang kecil, dengan Selesai dan Tertinggal bagi setiap solat.',
   "Unrecorded totals help you find gaps to review. They are separate from missed prayers and never add to your qada balance.":
       "Jumlah belum direkod membantu mencari rekod untuk disemak. Ia berasingan daripada solat tertinggal dan tidak menambah baki qada.",
   "Use Undo in replacement history to correct an entry. Recording qada keeps the original miss and does not tick today’s prayer. Record becomes available when that prayer has an outstanding balance.":

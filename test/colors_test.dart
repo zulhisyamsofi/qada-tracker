@@ -67,33 +67,27 @@ void main() {
     }
   });
 
-  test('the home-screen widget uses the same colors', () {
+  test('the home-screen widgets use the same colors', () {
     String hex(Color c) =>
-        c.toARGB32().toRadixString(16).substring(2).toUpperCase();
+        '"#${c.toARGB32().toRadixString(16).substring(2).toUpperCase()}"';
     final kotlin = File(
-      'android/app/src/main/kotlin/com/personal/qada_tracker/PrayerHomeWidget.kt',
+      'android/app/src/main/kotlin/com/personal/qada_tracker/PrayerWidgetLook.kt',
     ).readAsStringSync();
     for (final MapEntry(key: color, value: set) in combinations.entries) {
-      for (final (mode, c) in [('light', set.light), ('dark', set.dark)]) {
-        for (final (part, value) in [
-          ('panel', c.background),
-          ('box', c.soft),
-          ('done', c.fill),
-        ]) {
-          expect(
-            File(
-              'android/app/src/main/res/drawable/widget_${color.name}_${part}_$mode.xml',
-            ).readAsStringSync(),
-            contains('#${hex(value)}'),
-          );
-        }
-        final start = kotlin.indexOf(
-          'R.drawable.widget_${color.name}_panel_$mode',
-        );
-        final look = kotlin.substring(start, start + 420);
-        for (final value in [c.ink, c.muted, c.onFill]) {
-          expect(look, contains('#${hex(value)}'));
-        }
+      final start = kotlin.indexOf('"${color.name}" to (');
+      expect(start, isNot(-1), reason: color.name);
+      final looks = kotlin.substring(start, kotlin.indexOf(')),', start));
+      for (final (c, dark) in [(set.light, false), (set.dark, true)]) {
+        final values = [
+          c.background,
+          c.soft,
+          c.line,
+          c.muted,
+          c.ink,
+          c.fill,
+          c.onFill,
+        ].map(hex).join(', ');
+        expect(looks, contains('WidgetLook($values, $dark'));
       }
     }
   });

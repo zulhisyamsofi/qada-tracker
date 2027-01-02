@@ -126,11 +126,13 @@ class PrayerTimesController extends AsyncNotifier<PrayerTimesData> {
   }
 }
 
-/// Shared consent and scheduling path for onboarding and Settings.
+/// Shared consent and scheduling path for onboarding and Settings. Turning
+/// alerts on with [withChecks] also turns on the unmarked prayer reminder.
 Future<void> updatePrayerNotifications(
   WidgetRef ref, {
   required bool enabled,
   PrayerPlace? place,
+  bool withChecks = false,
 }) async {
   final service = ref.read(reminderServiceProvider);
   if (enabled) {
@@ -152,7 +154,14 @@ Future<void> updatePrayerNotifications(
       .read(journalProvider.notifier)
       .change(
         (j) => j.copy(
-          prayerTimes: j.prayerTimes.copy(notifications: enabled, place: place),
+          prayerTimes: j.prayerTimes.copy(
+            notifications: enabled,
+            place: place,
+            // Replaying the tour must not undo an earlier opt-out.
+            checks: withChecks && enabled && !j.prayerTimes.notifications
+                ? true
+                : null,
+          ),
         ),
       );
   await service.syncPrayerTimes();

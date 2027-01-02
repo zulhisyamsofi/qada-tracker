@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-internal data class PrayerTimeConfig(val key: String, val label: String, val latitude: Double, val longitude: Double, val enabled: Boolean, val notificationMask: Int = 31, val journal: JSONObject? = null) {
+internal data class PrayerTimeConfig(val key: String, val label: String, val latitude: Double, val longitude: Double, val enabled: Boolean, val notificationMask: Int = 31, val journal: JSONObject? = null, val checks: Boolean = false) {
     fun allows(slot: PrayerSlot): Boolean = allows(slot.prayer) && (journal == null || PrayerExemptions.alertAllowed(journal, slot.at, slot.prayer))
     fun allows(prayer: String?): Boolean {
         val index = PrayerTimePolicy.names.indexOf(prayer)
@@ -40,7 +40,9 @@ internal object PrayerTimeStore {
         val lat = place.getDouble("latitude"); val lon = place.getDouble("longitude")
         require(lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0)
         val mask = if (settings.has("notificationMask")) settings.get("notificationMask").also { require(it is Int && it in 0..31) } as Int else 31
-        return PrayerTimeConfig(place.getString("key"), place.getString("label"), lat, lon, settings.getBoolean("notifications"), mask, root)
+        return PrayerTimeConfig(place.getString("key"), place.getString("label"), lat, lon, settings.getBoolean("notifications"), mask, root,
+            // Journals from before this setting follow the prayer-time alerts.
+            if (settings.has("checks")) settings.getBoolean("checks") else settings.getBoolean("notifications"))
     }
     fun config(context: Context): PrayerTimeConfig? = try { JournalFile.openExisting(context)?.use { config(it) } } catch (_: Exception) { null }
     fun calendar(context: Context): SavedPrayerCalendar? = try {

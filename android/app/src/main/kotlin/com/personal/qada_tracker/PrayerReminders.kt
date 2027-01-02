@@ -44,7 +44,8 @@ internal object PrayerReminders {
     fun exactAllowed(context: Context): Boolean = Build.VERSION.SDK_INT < 31 || alarms(context).canScheduleExactAlarms()
     fun access(context: Context): Map<String, Boolean> = mapOf(
         "notifications" to notificationsAllowed(context), "appNotifications" to appNotificationsAllowed(context), "exactAlarms" to exactAllowed(context),
-        "prayerNotifications" to PrayerTimeAlarms.notificationsAllowed(context)
+        "prayerNotifications" to PrayerTimeAlarms.notificationsAllowed(context),
+        "checkNotifications" to PrayerChecks.notificationsAllowed(context)
     )
 
     private fun pending(context: Context, date: String = ""): PendingIntent = PendingIntent.getBroadcast(
