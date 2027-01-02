@@ -48,15 +48,57 @@ internal object PrayerWidgetPolicy {
         }
     }
 
+    /** Missed, or back to unrecorded. The caller checks that the prayer's time has ended. */
+    fun toggleMissed(root: JSONObject, date: String, prayer: String): JSONObject {
+        validate(root, date)
+        if (replaced(root, date, prayer)) throw WidgetBalanceConflict()
+        val missed = status(root, date, prayer) == "missed"
+        if (missed && balance(root, prayer) < 1L) throw WidgetBalanceConflict()
+        return JSONObject(root.toString()).apply {
+            val records = getJSONObject("records")
+            val row = records.optJSONObject(date) ?: JSONObject().also { records.put(date, it) }
+            row.put(prayer, if (missed) "unrecorded" else "missed")
+        }
+    }
+
+    fun replaced(root: JSONObject, date: String, prayer: String): Boolean {
+        val entries = root.optJSONArray("replacements") ?: return false
+        return (0 until entries.length()).any { i ->
+            entries.getJSONObject(i).let { it.optString("prayer") == prayer && it.optString("missedDate") == date }
+        }
+    }
+
+    /**
+     * Whether today's [prayer] can be missed yet, as in PrayerRecordingPolicy in the app.
+     * Isyak lasts past midnight, so today's never can. Unknown times do not block the mark.
+     */
+    fun windowEnded(times: List<PrayerSlot>?, prayer: String, now: Long): Boolean {
+        val index = prayers.indexOf(prayer)
+        if (index == 4) return false
+        if (times == null) return true
+        val end = if (index == 0) times[0].sunriseAt ?: return true else times[index + 1].at
+        return now >= end
+    }
+
+    /** The prayer whose time it is: the last one to start, or Subuh before it starts. */
+    fun current(times: List<PrayerSlot>?, now: Long, unmarked: (String) -> Boolean): Int = when {
+        times != null -> times.indexOfLast { it.at <= now }.coerceAtLeast(0)
+        // Without times, the next prayer to mark.
+        else -> prayers.indexOfFirst(unmarked).let { if (it < 0) 4 else it }
+    }
+
+    /** When the widgets next look different: at the next prayer, or at midnight. */
+    fun nextChange(now: Calendar, times: List<PrayerSlot>?): Long {
+        val midnight = nextMidnight(now).timeInMillis
+        val next = times?.firstOrNull { it.at > now.timeInMillis }?.at ?: return midnight
+        return minOf(next, midnight)
+    }
+
     fun perform(root: JSONObject, date: String, prayer: String): JSONObject {
         validate(root, date)
         val status = status(root, date, prayer)
         if (status == "performed") return root
-        val entries = root.getJSONArray("replacements")
-        for (index in 0 until entries.length()) {
-            val entry = entries.getJSONObject(index)
-            if (entry.optString("missedDate") == date && entry.getString("prayer") == prayer) throw WidgetBalanceConflict()
-        }
+        if (replaced(root, date, prayer)) throw WidgetBalanceConflict()
         if (status == "missed" && balance(root, prayer) < 1L) throw WidgetBalanceConflict()
         return JSONObject(root.toString()).apply {
             val records = getJSONObject("records")

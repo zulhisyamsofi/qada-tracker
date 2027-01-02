@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="prayer_widget_title">Qada Tracker</string>
-    <string name="prayer_widget_label">Today’s prayers</string>
-    <string name="prayer_widget_description">Qada Tracker with five prayer toggles. Tap the title or background to open Today.</string>
     <string name="prayer_widget_open">Open Qada Tracker</string>
+    <string name="prayer_widget_tiles">Tiles</string>
+    <string name="prayer_widget_tiles_description">All five prayers and their times. Tap a prayer to mark it done.</string>
+    <string name="prayer_widget_bar">Bar</string>
+    <string name="prayer_widget_bar_description">A slim bar. The current prayer opens wider.</string>
+    <string name="prayer_widget_ring">Ring</string>
+    <string name="prayer_widget_ring_description">The smallest. Tap to mark the current prayer done.</string>
+    <string name="prayer_widget_now">Now</string>
+    <string name="prayer_widget_now_description">The current prayer large, with the other four below.</string>
+    <string name="prayer_widget_rows">Rows</string>
+    <string name="prayer_widget_rows_description">A small Today screen, with Done and Missed for each prayer.</string>
 </resources>

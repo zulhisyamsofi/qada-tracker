@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clickable="true" android:focusable="true" android:contentDescription="@string/prayer_widget_open">
+    <ImageView android:id="@+id/widget_panel" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_28" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+        android:baselineAligned="false" android:padding="10dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/widget_subuh_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_17" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:baselineAligned="false"
+                android:paddingStart="16dp" android:paddingEnd="5dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_subuh_label" style="@style/PrayerWidgetLabel" android:layout_gravity="start|center_vertical" />
+                </FrameLayout>
+                <ImageView android:id="@+id/widget_subuh_time" style="@style/PrayerWidgetLabel" android:layout_gravity="center_vertical" android:layout_marginStart="6dp" android:layout_marginEnd="14dp" />
+                <FrameLayout android:id="@+id/widget_subuh" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_subuh_knob" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_subuh_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+                <FrameLayout android:id="@+id/widget_subuh_miss" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent" android:layout_marginStart="5dp">
+                    <ImageView android:id="@+id/widget_subuh_miss_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_subuh_miss_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+            <ImageView android:id="@+id/widget_zohor_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_17" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:baselineAligned="false"
+                android:paddingStart="16dp" android:paddingEnd="5dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_zohor_label" style="@style/PrayerWidgetLabel" android:layout_gravity="start|center_vertical" />
+                </FrameLayout>
+                <ImageView android:id="@+id/widget_zohor_time" style="@style/PrayerWidgetLabel" android:layout_gravity="center_vertical" android:layout_marginStart="6dp" android:layout_marginEnd="14dp" />
+                <FrameLayout android:id="@+id/widget_zohor" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_zohor_knob" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_zohor_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+                <FrameLayout android:id="@+id/widget_zohor_miss" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent" android:layout_marginStart="5dp">
+                    <ImageView android:id="@+id/widget_zohor_miss_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_zohor_miss_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+            <ImageView android:id="@+id/widget_asar_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_17" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:baselineAligned="false"
+                android:paddingStart="16dp" android:paddingEnd="5dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_asar_label" style="@style/PrayerWidgetLabel" android:layout_gravity="start|center_vertical" />
+                </FrameLayout>
+                <ImageView android:id="@+id/widget_asar_time" style="@style/PrayerWidgetLabel" android:layout_gravity="center_vertical" android:layout_marginStart="6dp" android:layout_marginEnd="14dp" />
+                <FrameLayout android:id="@+id/widget_asar" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_asar_knob" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_asar_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+                <FrameLayout android:id="@+id/widget_asar_miss" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent" android:layout_marginStart="5dp">
+                    <ImageView android:id="@+id/widget_asar_miss_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_asar_miss_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+            <ImageView android:id="@+id/widget_maghrib_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_17" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:baselineAligned="false"
+                android:paddingStart="16dp" android:paddingEnd="5dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_maghrib_label" style="@style/PrayerWidgetLabel" android:layout_gravity="start|center_vertical" />
+                </FrameLayout>
+                <ImageView android:id="@+id/widget_maghrib_time" style="@style/PrayerWidgetLabel" android:layout_gravity="center_vertical" android:layout_marginStart="6dp" android:layout_marginEnd="14dp" />
+                <FrameLayout android:id="@+id/widget_maghrib" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_maghrib_knob" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_maghrib_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+                <FrameLayout android:id="@+id/widget_maghrib_miss" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent" android:layout_marginStart="5dp">
+                    <ImageView android:id="@+id/widget_maghrib_miss_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_maghrib_miss_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+            <ImageView android:id="@+id/widget_isyak_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_17" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:baselineAligned="false"
+                android:paddingStart="16dp" android:paddingEnd="5dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_isyak_label" style="@style/PrayerWidgetLabel" android:layout_gravity="start|center_vertical" />
+                </FrameLayout>
+                <ImageView android:id="@+id/widget_isyak_time" style="@style/PrayerWidgetLabel" android:layout_gravity="center_vertical" android:layout_marginStart="6dp" android:layout_marginEnd="14dp" />
+                <FrameLayout android:id="@+id/widget_isyak" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent">
+                    <ImageView android:id="@+id/widget_isyak_knob" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_isyak_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+                <FrameLayout android:id="@+id/widget_isyak_miss" style="@style/PrayerWidgetButton" android:layout_width="54dp" android:layout_height="match_parent" android:layout_marginStart="5dp">
+                    <ImageView android:id="@+id/widget_isyak_miss_box" style="@style/PrayerWidgetFill" android:src="@drawable/widget_round_12" />
+                    <ImageView android:id="@+id/widget_isyak_miss_icon" style="@style/PrayerWidgetLabel" android:layout_gravity="center" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

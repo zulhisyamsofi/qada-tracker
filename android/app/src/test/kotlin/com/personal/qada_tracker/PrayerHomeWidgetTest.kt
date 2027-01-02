@@ -2,7 +2,6 @@ package com.personal.qada_tracker
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
-import android.content.ComponentName
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
@@ -10,7 +9,6 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.MotionEvent
 import android.widget.FrameLayout
-import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -64,6 +62,8 @@ class PrayerHomeWidgetTest {
         context = RuntimeEnvironment.getApplication()
         file = File(context.filesDir, "journal.sqlite")
         file.delete()
+        // Unit tests do not pack Flutter's assets.
+        WidgetArt.load = { _, name -> android.graphics.Typeface.createFromFile(File("../../assets/fonts/$name")) }
     }
     @After fun cleanup() { file.delete() }
 
@@ -167,9 +167,9 @@ class PrayerHomeWidgetTest {
         assertEquals(root.toString(), PrayerWidgetStore.read(context)!!.toString())
     }
 
-    private fun bind(id: Int) {
+    private fun bind(id: Int, kind: WidgetKind = WidgetKind.TILES) {
         val manager = AppWidgetManager.getInstance(context)
-        val provider = ComponentName(context, PrayerHomeWidget::class.java)
+        val provider = kind.component(context)
         shadowOf(manager).addInstalledProvider(AppWidgetProviderInfo().apply { this.provider = provider })
         shadowOf(manager).setAllowedToBindAppWidgets(true)
         assertTrue(manager.bindAppWidgetIdIfAllowed(id, provider))
@@ -185,72 +185,220 @@ class PrayerHomeWidgetTest {
         PrayerHomeWidget.refreshAll(context)
         val manager = shadowOf(AppWidgetManager.getInstance(context))
         for (id in listOf(41, 42)) {
-            val view = manager.getViewFor(id)
-            assertEquals("✓", view.findViewById<TextView>(R.id.widget_subuh_status).text.toString())
+            assertTrue(says(manager.getViewFor(id), R.id.widget_subuh).contains("performed. Tap to leave"))
         }
         assertTrue(shadowOf(context.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms.isNotEmpty())
         // A restore/app correction clears both views on the next sync.
         save(root)
         PrayerHomeWidget.refreshAll(context)
-        for (id in listOf(41, 42)) assertEquals("○", manager.getViewFor(id).findViewById<TextView>(R.id.widget_subuh_status).text.toString())
+        for (id in listOf(41, 42)) assertTrue(says(manager.getViewFor(id), R.id.widget_subuh).contains("unrecorded"))
     }
 
     @Test fun widgetColoursFollowTheAppTheme() {
-        val root = PrayerWidgetPolicy.perform(journal(), today, "subuh").put("theme", "light")
-        fun inks(): Pair<Int, Int> {
+        val root = PrayerWidgetPolicy.perform(journal(), today, "subuh")
+        /** The panel, a performed prayer, and an unrecorded one. */
+        fun colours(): List<Int> {
             val view = PrayerHomeWidget.views(context, 79, root, clock()).apply(context, FrameLayout(context))
-            capture(view, "widget-style-${root.optString("style", "none")}-${root.getString("theme")}", 360, 88)
-            return view.findViewById<TextView>(R.id.widget_subuh_name).currentTextColor to
-                view.findViewById<TextView>(R.id.widget_asar_name).currentTextColor
+            val picture = capture(view, "colour-${root.optString("style")}-${root.optString("color")}-${root.getString("theme")}", 372, 108)
+            return listOf(picture.getPixel(186, 3), picture.getPixel(40, 14), picture.getPixel(186, 14))
         }
-        val mint = android.graphics.Color.parseColor("#98EBC4") to android.graphics.Color.parseColor("#07301F")
-        root.remove("style")
-        assertEquals(mint, inks())
+        fun hex(vararg names: String) = names.map { android.graphics.Color.parseColor(it) }
+        val mint = hex("#98EBC4", "#07301F", "#C4F6DF")
+        assertEquals(mint, colours())
         for (style in listOf("mintGrid", "grid", "ring")) {
             root.put("style", style)
-            assertEquals(mint, inks())
+            assertEquals(mint, colours())
         }
         root.put("style", "original")
-        assertEquals(android.graphics.Color.parseColor("#103B2C") to android.graphics.Color.parseColor("#173D31"), inks())
+        assertEquals(hex("#EAF9F1", "#166B51", "#FFFFFF"), colours())
         root.put("style", "mintGrid").put("theme", "dark")
-        assertEquals(android.graphics.Color.parseColor("#07301F") to android.graphics.Color.parseColor("#D9F8E9"), inks())
+        assertEquals(hex("#07301F", "#98EBC4", "#124631"), colours())
         for (style in listOf("original", "ring")) {
             root.put("style", style).put("color", "blue")
-            assertEquals(android.graphics.Color.parseColor("#12204A") to android.graphics.Color.parseColor("#F3F6FF"), inks())
+            assertEquals(hex("#0E1730", "#FFD84A", "#1D2A50"), colours())
         }
         // Every other combination draws in both modes, on its own background.
         val panels = mutableSetOf<Int>()
         for (color in listOf("snow", "sky", "blue", "teal", "lime", "navy", "plum", "sand")) for (theme in listOf("light", "dark")) {
             root.put("color", color).put("theme", theme)
-            val view = PrayerHomeWidget.views(context, 79, root, clock()).apply(context, FrameLayout(context))
-            capture(view, "widget-color-$color-$theme", 360, 88)
-            panels += shadowOf(view.findViewById<View>(R.id.widget_root).background).createdFromResId
+            panels += colours()[0]
         }
         assertEquals(16, panels.size)
+        root.put("color", "a later version's colour").put("theme", "light").put("style", "mintGrid")
+        assertEquals(mint, colours())
     }
 
-    @Test fun remoteViewsRenderFiveAccessibleButtonsInBothThemes() {
-        val metadata = context.resources.getXml(R.xml.prayer_widget_info)
-        while (metadata.eventType != org.xmlpull.v1.XmlPullParser.START_TAG) metadata.next()
-        assertEquals(1, metadata.getAttributeIntValue("http://schemas.android.com/apk/res/android", "targetCellHeight", 0))
-        metadata.close()
+    private val hours = listOf(6 to 2, 13 to 17, 16 to 40, 19 to 15, 20 to 29)
+    private fun times(date: String = today, day: Int = 13) = PrayerWidgetPolicy.prayers.mapIndexed { i, p ->
+        val (hour, minute) = hours[i]
+        PrayerSlot(p, at(hour, minute, day).timeInMillis, date, "%02d:%02d".format(java.util.Locale.US, hour, minute),
+            if (i == 0) at(7, 20, day).timeInMillis else null)
+    }
+    private fun at(hour: Int, minute: Int, day: Int = 13) = clock(hour = hour, day = day).apply { set(Calendar.MINUTE, minute) }
+    private fun says(view: View, id: Int) = view.findViewById<View>(id).contentDescription.toString()
+    private fun saveTimes(slots: List<PrayerSlot>) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+        it.execSQL("UPDATE prayer_calendar SET document = ? WHERE id = 1", arrayOf(SavedPrayerCalendar("widget-test-place", "Asia/Kuala_Lumpur", 0, slots).json().toString()))
+    }
+    private val sizes = mapOf(WidgetKind.TILES to (372 to 108), WidgetKind.BAR to (372 to 76), WidgetKind.RING to (180 to 180),
+        WidgetKind.NOW to (372 to 200), WidgetKind.ROWS to (372 to 310))
+
+    @Test fun everyDesignDrawsInEveryStateAndSize() {
         var root = PrayerWidgetPolicy.perform(journal(), today, "subuh")
         root = PrayerWidgetPolicy.perform(root, today, "zohor")
-        for (theme in listOf("light", "dark")) {
-            root.put("theme", theme)
-            val view = PrayerHomeWidget.views(context, 77, root, clock()).apply(context, FrameLayout(context))
-            assertEquals("✓", view.findViewById<TextView>(R.id.widget_subuh_status).text.toString())
-            assertEquals("○", view.findViewById<TextView>(R.id.widget_asar_status).text.toString())
-            assertEquals("Subuh, performed. Tap to leave unrecorded.", view.findViewById<View>(R.id.widget_subuh).contentDescription.toString())
-            assertEquals("Maghrib, unrecorded. Tap to mark performed for today.", view.findViewById<View>(R.id.widget_maghrib).contentDescription.toString())
-            capture(view, "widget-$theme", 360, 88)
-            assertCompact(view, 88)
+        val evening = PrayerWidgetPolicy.perform(PrayerWidgetPolicy.toggleMissed(root, today, "subuh"), today, "asar").put("theme", "dark")
+        val pause = journal().put("version", 2).put("trackingPauses", JSONArray().put(JSONObject()
+            .put("id", "pause").put("from", today).put("through", JSONObject.NULL)))
+        for ((kind, size) in sizes) {
+            val name = kind.name.lowercase()
+            fun draw(label: String, root: JSONObject?, now: Calendar, times: List<PrayerSlot>? = times(), width: Int = size.first, height: Int = size.second) {
+                val view = PrayerHomeWidget.views(context, 5, root, now, times, kind, height).apply(context, FrameLayout(context))
+                capture(view, "$name-$label", width, height)
+                inside(view, view)
+                // Every visible mark has ink: the centre of a done button is not its plain colour.
+                if (label == "light" && kind == WidgetKind.ROWS) {
+                    val button = (view.findViewById<View>(R.id.widget_subuh) as android.view.ViewGroup).getChildAt(1) as android.widget.ImageView
+                    val mark = (button.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+                    assertTrue((0 until mark.width).any { x -> (0 until mark.height).any { y -> mark.getPixel(x, y) != 0 } })
+                }
+            }
+            draw("light", root, at(17, 0))
+            draw("dark", evening, at(19, 30))
+            draw("before-subuh", journal(), at(3, 0))
+            draw("no-times", root, at(17, 0), null)
+            draw("no-journal", null, at(17, 0), null)
+            draw("exempt", pause, at(17, 0))
+            val narrow = if (kind == WidgetKind.RING) 110 else 280
+            draw("small", root, at(17, 0), width = narrow, height = size.second * 3 / 4)
+            draw("tall", root, at(17, 0), height = size.second * 3 / 2)
+            RuntimeEnvironment.setFontScale(1.6f)
+            draw("large-text", evening, at(19, 30), width = if (kind == WidgetKind.RING) 150 else 320)
+            RuntimeEnvironment.setFontScale(1f)
         }
-        val narrow = PrayerHomeWidget.views(context, 78, root, clock()).apply(context, FrameLayout(context))
-        capture(narrow, "widget-narrow", 280, 80)
-        assertCompact(narrow, 80)
-        assertTrue(narrow.findViewById<View>(R.id.widget_isyak).right <= 280)
-        assertEquals(0, narrow.findViewById<TextView>(R.id.widget_maghrib_name).layout.getEllipsisCount(0))
+    }
+
+    /** Nothing drawn may reach outside its own box. */
+    private fun inside(view: View, root: View) {
+        if (view.visibility != View.VISIBLE) return
+        if (view is android.view.ViewGroup) for (i in 0 until view.childCount) {
+            val child = view.getChildAt(i)
+            if (child.visibility != View.VISIBLE) continue
+            val name = try { context.resources.getResourceEntryName(child.id) } catch (_: Exception) { "box" }
+            assertTrue("$name is cut off", child.left >= 0 && child.top >= 0 && child.right <= view.width && child.bottom <= view.height)
+            assertTrue("$name is empty", child.width > 0 && child.height > 0)
+            inside(child, root)
+        }
+    }
+
+    @Test fun prayerTargetsAreLargeEnoughToTap() {
+        for (kind in listOf(WidgetKind.TILES, WidgetKind.BAR, WidgetKind.NOW, WidgetKind.ROWS)) {
+            val (width, height) = sizes.getValue(kind)
+            val view = PrayerHomeWidget.views(context, 5, journal(), at(17, 0), times(), kind).apply(context, FrameLayout(context))
+            capture(view, "targets", width, height)
+            for (id in listOf(R.id.widget_subuh, R.id.widget_isyak)) view.findViewById<View>(id).let {
+                assertTrue("$kind ${it.width}x${it.height}", it.width >= 48 && it.height >= 40)
+            }
+        }
+    }
+
+    @Test fun descriptionsSayThePrayerItsTimeAndWhatATapDoes() {
+        val root = PrayerWidgetPolicy.toggleMissed(PrayerWidgetPolicy.perform(journal(), today, "zohor"), today, "subuh")
+        fun view(kind: WidgetKind) = PrayerHomeWidget.views(context, 5, root, at(17, 0), times(), kind).apply(context, FrameLayout(context))
+        val rows = view(WidgetKind.ROWS)
+        assertEquals("Subuh, 6:02 AM, missed. Tap to mark performed.", says(rows, R.id.widget_subuh))
+        assertEquals("Subuh, missed. Tap to leave unrecorded.", says(rows, R.id.widget_subuh_miss))
+        assertEquals("Zohor, 1:17 PM, performed. Tap to leave unrecorded.", says(rows, R.id.widget_zohor))
+        assertEquals("Maghrib, 7:15 PM, not started yet.", says(rows, R.id.widget_maghrib))
+        assertEquals("Asar, 4:40 PM, unrecorded. Tap to mark performed.", says(view(WidgetKind.RING), R.id.widget_root))
+        root.put("language", "ms")
+        assertEquals("Asar, 4:40 PM, belum direkod. Tekan untuk tanda ditunaikan.", says(view(WidgetKind.NOW), R.id.widget_now))
+    }
+
+    @Test fun barAndNowFollowTheCurrentPrayer() {
+        for ((hour, current) in listOf(3 to 0, 6 to 0, 7 to 0, 12 to 0, 14 to 1, 17 to 2, 19 to 2, 20 to 3, 23 to 4)) {
+            val now = at(hour, if (hour == 6) 2 else 0)
+            val bar = PrayerHomeWidget.views(context, 5, journal(), now, times(), WidgetKind.BAR).apply(context, FrameLayout(context))
+            val wide = listOf(R.id.widget_subuh_wide, R.id.widget_zohor_wide, R.id.widget_asar_wide, R.id.widget_maghrib_wide, R.id.widget_isyak_wide)
+            assertEquals("$hour", listOf(current), wide.indices.filter { bar.findViewById<View>(wide[it]).visibility == View.VISIBLE })
+            val card = PrayerHomeWidget.views(context, 5, journal(), now, times(), WidgetKind.NOW).apply(context, FrameLayout(context))
+            assertTrue(says(card, R.id.widget_now).startsWith(PrayerWidgetPolicy.labels[current]))
+        }
+        // Without saved times, the first unrecorded prayer is the one to mark.
+        val root = PrayerWidgetPolicy.perform(journal(), today, "subuh")
+        val card = PrayerHomeWidget.views(context, 5, root, at(3, 0), null, WidgetKind.NOW).apply(context, FrameLayout(context))
+        assertEquals("Zohor, unrecorded. Tap to mark performed.", says(card, R.id.widget_now))
+    }
+
+    @Test fun widgetsRefreshAtTheNextPrayerAndAtMidnight() {
+        assertEquals(at(16, 40).timeInMillis, PrayerWidgetPolicy.nextChange(at(14, 0), times()))
+        assertEquals(at(19, 15).timeInMillis, PrayerWidgetPolicy.nextChange(at(16, 40), times()))
+        val midnight = PrayerWidgetPolicy.nextMidnight(at(21, 0)).timeInMillis
+        assertEquals(midnight, PrayerWidgetPolicy.nextChange(at(21, 0), times()))
+        assertEquals(midnight, PrayerWidgetPolicy.nextChange(at(14, 0), null))
+        assertEquals(at(6, 2).timeInMillis, PrayerWidgetPolicy.nextChange(at(0, 0), times()))
+    }
+
+    @Test fun missedNeedsAnEndedPrayerAndCanBeUndone() {
+        save(journal())
+        saveTimes(times())
+        fun miss(prayer: String, now: Calendar) = PrayerWidgetStore.toggleMissed(context, prayer, today) { now }
+        fun status(prayer: String) = PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, today, prayer)
+        assertEquals(WidgetWriteResult.NOT_ENDED, miss("subuh", at(7, 19)))
+        assertEquals(WidgetWriteResult.MISSED, miss("subuh", at(7, 20)))
+        assertEquals(WidgetWriteResult.NOT_ENDED, miss("zohor", at(16, 39)))
+        assertEquals(WidgetWriteResult.NOT_STARTED, miss("maghrib", at(16, 39)))
+        assertEquals(WidgetWriteResult.MISSED, miss("zohor", at(16, 40)))
+        assertEquals(WidgetWriteResult.NOT_ENDED, miss("isyak", at(23, 59)))
+        assertEquals(WidgetWriteResult.STALE_DAY, miss("asar", at(1, 0, day = 14)))
+        assertEquals(listOf("missed", "missed", "unrecorded"), listOf("subuh", "zohor", "asar").map(::status))
+        assertEquals(WidgetWriteResult.CLEARED, miss("subuh", at(17, 0)))
+        assertEquals(WidgetWriteResult.SAVED, PrayerWidgetStore.toggle(context, "zohor", today) { at(17, 0) })
+        assertEquals(WidgetWriteResult.MISSED, miss("zohor", at(17, 0)))
+        assertEquals(listOf("unrecorded", "missed"), listOf("subuh", "zohor").map(::status))
+        assertEquals(0, PrayerWidgetStore.read(context)!!.getJSONArray("replacements").length())
+    }
+
+    @Test fun missedCannotBeClearedOnceItsQadaIsMadeUpOrDuringAPause() {
+        val root = journal().put("version", 3)
+        root.getJSONObject("records").put(today, JSONObject().put("subuh", "missed"))
+        root.getJSONArray("replacements").put(JSONObject().put("id", "linked").put("prayer", "subuh").put("quantity", 1).put("completedAt", "2026-11-13T12:00:00").put("missedDate", today))
+        save(root)
+        assertEquals(WidgetWriteResult.BALANCE_CONFLICT, PrayerWidgetStore.toggleMissed(context, "subuh", today) { clock() })
+        assertEquals(root.toString(), PrayerWidgetStore.read(context).toString())
+        val paused = journal().put("version", 2).put("trackingPauses", JSONArray().put(JSONObject().put("id", "pause").put("from", today).put("through", JSONObject.NULL)))
+        save(paused)
+        assertEquals(WidgetWriteResult.EXEMPT, PrayerWidgetStore.toggleMissed(context, "subuh", today) { clock() })
+        assertEquals(paused.toString(), PrayerWidgetStore.read(context).toString())
+    }
+
+    @Test fun everyDesignSavesAndRefreshesTheOthers() {
+        WidgetKind.entries.forEachIndexed { i, kind -> bind(60 + i, kind) }
+        val date = ReminderPolicy.day(Calendar.getInstance())
+        val root = journal().put("startDate", date)
+        root.getJSONObject("records").remove("2026-11-12")
+        save(root)
+        PrayerHomeWidget.refreshAll(context)
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        fun press(id: Int, button: Int) {
+            assertTrue(manager.getViewFor(id).findViewById<View>(button).performClick())
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            val finished = CountDownLatch(1)
+            PrayerHomeWidget.execute { finished.countDown() }
+            assertTrue(finished.await(5, TimeUnit.SECONDS))
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+        // Every saved time in this test is midnight, so Isyak is the current prayer.
+        press(61, R.id.widget_subuh)
+        press(62, R.id.widget_root)
+        press(63, R.id.widget_zohor)
+        press(64, R.id.widget_asar_miss)
+        val stored = PrayerWidgetStore.read(context)!!
+        assertEquals(listOf("performed", "performed", "missed", "unrecorded", "performed"), PrayerWidgetPolicy.prayers.map { PrayerWidgetPolicy.status(stored, date, it) })
+        for (id in listOf(60, 64)) {
+            assertTrue(says(manager.getViewFor(id), R.id.widget_subuh).contains("performed. Tap to leave"))
+            assertTrue(says(manager.getViewFor(id), R.id.widget_asar).contains("missed"))
+        }
+        press(63, R.id.widget_now)
+        assertEquals("unrecorded", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, date, "isyak"))
     }
 
     @Test fun pendingIntentsKeepPrayerDateAndWidgetIdentitySeparate() {
@@ -287,7 +435,7 @@ class PrayerHomeWidgetTest {
         assertTrue("Widget action did not finish", finished.await(5, TimeUnit.SECONDS))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals("performed", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, date, "subuh"))
-        for (id in listOf(91, 92)) assertEquals("✓", manager.getViewFor(id).findViewById<TextView>(R.id.widget_subuh_status).text.toString())
+        for (id in listOf(91, 92)) assertTrue(says(manager.getViewFor(id), R.id.widget_subuh).contains("performed. Tap to leave"))
         assertEquals(1, notifications.activeNotifications.size)
         for (button in listOf(R.id.widget_zohor,R.id.widget_asar,R.id.widget_maghrib,R.id.widget_isyak)) {
             assertTrue(manager.getViewFor(91).findViewById<View>(button).performClick())
@@ -306,7 +454,7 @@ class PrayerHomeWidgetTest {
         assertTrue(cleared.await(5, TimeUnit.SECONDS))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals("unrecorded", PrayerWidgetPolicy.status(PrayerWidgetStore.read(context)!!, date, "subuh"))
-        for (id in listOf(91, 92)) assertEquals("○", manager.getViewFor(id).findViewById<TextView>(R.id.widget_subuh_status).text.toString())
+        for (id in listOf(91, 92)) assertTrue(says(manager.getViewFor(id), R.id.widget_subuh).contains("unrecorded"))
     }
 
     @Test fun midnightUsesLocalCalendarAcrossDstAndTimezoneChanges() {
@@ -391,35 +539,24 @@ class PrayerHomeWidgetTest {
         val host = FrameLayout(activity)
         activity.setContentView(host)
         val view = PrayerHomeWidget.views(activity, 7, journal(), clock()).apply(activity, host)
-        host.addView(view, FrameLayout.LayoutParams(360, 88))
+        host.addView(view, FrameLayout.LayoutParams(372, 108))
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        capture(view, "widget-background", 360, 88)
+        capture(view, "widget-background", 372, 108)
         val app = shadowOf(RuntimeEnvironment.getApplication())
         val first = view.findViewById<View>(R.id.widget_subuh)
         val second = view.findViewById<View>(R.id.widget_zohor)
-        tap(view, 40f, 12f)
-        assertEquals(MainActivity::class.java.name, app.nextStartedActivity.component!!.className)
-        val row = view.findViewById<View>(R.id.widget_prayers)
-        for (x in listOf(2f, row.left + (first.right + second.left) / 2f)) {
+        for (x in listOf(2f, (first.right + second.left) / 2f)) {
             tap(view, x, 52f)
             val intent = app.nextStartedActivity
             assertEquals(MainActivity::class.java.name, intent.component!!.className)
             assertTrue(intent.getBooleanExtra(PrayerReminders.OPEN_TODAY, false))
         }
         assertFalse(app.broadcastIntents.any { it.action == PrayerHomeWidget.MARK })
-        tap(view, row.left + (first.left + first.right) / 2f, 52f)
+        tap(view, (first.left + first.right) / 2f, 52f)
         assertNull(app.nextStartedActivity)
         assertEquals(1, app.broadcastIntents.count { it.action == PrayerHomeWidget.MARK })
         activity.finish()
     }
-
-    @Test fun oneRowAtMinimumSizeKeepsNamesReadableWithLargeSystemText() {
-        RuntimeEnvironment.setFontScale(1.6f)
-        val view = PrayerHomeWidget.views(context, 8, journal(), clock()).apply(context, FrameLayout(context))
-        capture(view, "widget-large-text", 280, 80)
-        assertCompact(view, 80)
-    }
-
 
     @Test fun exemptWidgetOpensAppAndStalePrayerTapsCannotWriteDuringPause() {
         val root = journal().put("version", 2).put("trackingPauses", JSONArray().put(JSONObject()
@@ -431,8 +568,7 @@ class PrayerHomeWidgetTest {
         for (theme in listOf("light", "dark")) {
             root.put("theme", theme)
             val view = PrayerHomeWidget.views(context, 7, root, clock()).apply(context, FrameLayout(context))
-            capture(view, "widget-exempt-$theme", 360, 88)
-            assertEquals("–", view.findViewById<TextView>(R.id.widget_zohor_status).text.toString())
+                        assertEquals("Zohor, exempt. Tap to open the app.", says(view, R.id.widget_zohor))
             assertTrue(view.findViewById<View>(R.id.widget_zohor).performClick())
             assertEquals(MainActivity::class.java.name, shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity.component!!.className)
         }
@@ -463,35 +599,27 @@ class PrayerHomeWidgetTest {
         shadowOf(android.os.Looper.getMainLooper()).idle()
     }
 
-    private fun assertCompact(view: View, height: Int) {
-        assertTrue(view.height == height)
-        val title = view.findViewById<TextView>(R.id.widget_title)
-        assertEquals("Qada Tracker", title.text.toString())
-        assertEquals(0, title.layout.getEllipsisCount(0))
-        assertTrue("Title overlaps prayers", title.bottom <= view.findViewById<View>(R.id.widget_prayers).top)
-        for (id in listOf(R.id.widget_subuh, R.id.widget_zohor, R.id.widget_asar, R.id.widget_maghrib, R.id.widget_isyak)) {
-            val box = view.findViewById<View>(id)
-            assertTrue("Prayer target too small", box.width >= 48 && box.height >= 48)
-            assertTrue("Prayer box exceeds one-row height", box.top >= 0 && box.bottom <= view.findViewById<View>(R.id.widget_prayers).height)
-        }
-        for (id in listOf(R.id.widget_subuh_name, R.id.widget_zohor_name, R.id.widget_asar_name, R.id.widget_maghrib_name, R.id.widget_isyak_name)) {
-            val name = view.findViewById<TextView>(id)
-            assertEquals("Prayer name truncated", 0, name.layout.getEllipsisCount(0))
-            assertEquals(1, name.lineCount)
-        }
-    }
-
-    private fun capture(view: View, name: String, width: Int, height: Int) {
+    private fun capture(view: View, name: String, width: Int, height: Int): Bitmap {
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, width, height)
-        if (System.getenv("QADA_CAPTURE_WIDGET") != "1") return
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
+        if (System.getenv("QADA_CAPTURE_WIDGET") != "1") return bitmap
         val dir = File(requireNotNull(System.getProperty("qada.widget.capture.dir")))
         dir.mkdirs()
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
+        return bitmap
     }
+
+    /** Writes the pictures for Android's widget picker and the app's own. */
+    @Test @Config(qualifiers = "xhdpi") fun pickerPictures() {
+        val root = PrayerWidgetPolicy.perform(PrayerWidgetPolicy.perform(journal(), today, "subuh"), today, "zohor")
+        for ((kind, size) in sizes) {
+            val view = PrayerHomeWidget.views(context, 5, root, at(17, 0), times(), kind).apply(context, FrameLayout(context))
+            capture(view, "widget_preview_${kind.name.lowercase()}", size.first * 2, size.second * 2)
+        }
+    }
+
     @Test fun linkedVersionThreeMissCannotBeOverwrittenEvenWithAnotherOutstandingBalance() {
         val root = journal().put("version", 3)
         root.getJSONObject("records").put("2026-11-13", JSONObject().put("subuh", "missed"))

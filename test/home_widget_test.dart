@@ -12,6 +12,7 @@ import 'package:qada_tracker/database.dart';
 import 'package:qada_tracker/home_widget.dart';
 import 'package:qada_tracker/main.dart';
 import 'package:qada_tracker/model.dart';
+import 'package:qada_tracker/ui/widget_picker.dart';
 import 'backup_widget_test.dart' show FakeBackupFiles;
 
 class TestHomeWidget extends HomeWidgetService {
@@ -21,12 +22,12 @@ class TestHomeWidget extends HomeWidgetService {
         channel: const MethodChannel('test/widget_ui'),
       );
   int syncs = 0;
-  int pinRequests = 0;
+  final pinRequests = <HomeWidgetKind>[];
   @override
   Future<void> sync() async => syncs++;
   @override
-  Future<bool> requestPin() async {
-    pinRequests++;
+  Future<bool> requestPin(HomeWidgetKind kind) async {
+    pinRequests.add(kind);
     return false;
   }
 }
@@ -196,7 +197,7 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       final calls = <String>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call.method);
+        calls.add([call.method, ?call.arguments].join(' '));
         if (call.method == 'requestPin') return true;
         throw PlatformException(code: 'launcher');
       });
@@ -217,13 +218,13 @@ void main() {
         await reply.future;
         expect(reloads, 1);
         await service.sync(); // Saved journal must survive launcher errors.
-        expect(await service.requestPin(), isTrue);
-        expect(calls, ['sync', 'requestPin']);
+        expect(await service.requestPin(HomeWidgetKind.ring), isTrue);
+        expect(calls, ['sync', 'requestPin ring']);
         messenger.setMockMethodCallHandler(
           channel,
           (_) async => throw MissingPluginException(),
         );
-        expect(await service.requestPin(), isFalse);
+        expect(await service.requestPin(HomeWidgetKind.ring), isFalse);
         await service.sync();
       } finally {
         messenger.setMockMethodCallHandler(channel, null);
@@ -253,15 +254,23 @@ void main() {
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Home-screen widget'),
+        find.text('Home-screen widgets'),
         180,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Home-screen widget'));
+      await tester.ensureVisible(find.text('Home-screen widgets'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Home-screen widget'));
+      await tester.tap(find.text('Home-screen widgets'));
       await tester.pumpAndSettle();
-      expect(widget.pinRequests, 1);
+      for (final kind in HomeWidgetKind.values) {
+        expect(find.text(kind.label), findsOneWidget);
+      }
+      expect(widget.pinRequests, isEmpty);
+      await tester.ensureVisible(find.byKey(const ValueKey('widget-now')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('widget-now')));
+      await tester.pumpAndSettle();
+      expect(widget.pinRequests, [HomeWidgetKind.now]);
       expect(find.text('Add your prayer widget'), findsOneWidget);
       expect(
         find.textContaining('Touch and hold an empty space'),
@@ -274,6 +283,36 @@ void main() {
       await db.close();
     },
   );
+
+  for (final (name, size, scale) in [
+    ('small', const Size(320, 568), 1.0),
+    ('large text', const Size(360, 640), 2.0),
+  ]) {
+    testWidgets('the widget picker fits: $name', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      HomeWidgetKind? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: Scaffold(
+              body: WidgetPicker(onPick: (kind) => picked = kind),
+            ),
+          ),
+        ),
+      );
+      final rows = find.byKey(const ValueKey('widget-rows'));
+      await tester.ensureVisible(rows);
+      await tester.tap(rows);
+      expect(picked, HomeWidgetKind.rows);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('backup includes widget marks before its UI event arrives', (
     tester,

@@ -13,7 +13,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <receiver android:name=".PrayerHomeWidget" android:exported="false" android:label="@string/prayer_widget_label">
+        <receiver android:name=".PrayerHomeWidget" android:exported="false" android:label="@string/prayer_widget_tiles">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -22,6 +22,38 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info" />
+        </receiver>
+        <receiver android:name=".PrayerBarWidget" android:exported="false" android:label="@string/prayer_widget_bar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_bar_info" />
+        </receiver>
+        <receiver android:name=".PrayerRingWidget" android:exported="false" android:label="@string/prayer_widget_ring">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_ring_info" />
+        </receiver>
+        <receiver android:name=".PrayerNowWidget" android:exported="false" android:label="@string/prayer_widget_now">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_now_info" />
+        </receiver>
+        <receiver android:name=".PrayerRowsWidget" android:exported="false" android:label="@string/prayer_widget_rows">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_rows_info" />
+        </receiver>
+        <receiver android:name=".PrayerBarWidget" android:exported="false" android:label="@string/prayer_widget_bar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_bar_info" />
+        </receiver>
+        <receiver android:name=".PrayerRingWidget" android:exported="false" android:label="@string/prayer_widget_ring">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_ring_info" />
+        </receiver>
+        <receiver android:name=".PrayerNowWidget" android:exported="false" android:label="@string/prayer_widget_now">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_now_info" />
+        </receiver>
+        <receiver android:name=".PrayerRowsWidget" android:exported="false" android:label="@string/prayer_widget_rows">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_rows_info" />
         </receiver>
         <receiver android:name=".PrayerReminderReceiver" android:exported="false">
             <intent-filter>

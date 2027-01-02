@@ -28,6 +28,7 @@ import 'ui/mint_views.dart';
 import 'ui/motion.dart';
 import 'ui/navigation_bar.dart';
 import 'ui/settings_group.dart';
+import 'ui/widget_picker.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1937,7 +1938,20 @@ class _JournalHomeState extends ConsumerState<JournalHome>
   }
 
   Future<void> addHomeWidget() async {
-    if (await homeWidget.requestPin() || !mounted) return;
+    final kind = await showModalBottomSheet<HomeWidgetKind>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .85,
+          ),
+          child: WidgetPicker(onPick: (kind) => Navigator.pop(context, kind)),
+        ),
+      ),
+    );
+    if (kind == null || await homeWidget.requestPin(kind) || !mounted) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1946,9 +1960,8 @@ class _JournalHomeState extends ConsumerState<JournalHome>
           tr(
             context,
             'Touch and hold an empty space on your home screen, choose Widgets, '
-            'then find Qada Tracker. Drag the five-prayer widget onto your home '
-            'screen. Tap a prayer to toggle between performed and unrecorded '
-            'for today. Tap the background to open the app.',
+            'then find Qada Tracker. Drag the design you want onto your home '
+            'screen. Tap a prayer to mark it done, and tap it again to undo.',
           ),
         ),
         actions: [
@@ -2145,9 +2158,10 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         children: [
           if (homeWidget.supported)
             SettingsItem(
-              title: 'Home-screen widget',
+              title: 'Home-screen widgets',
               icon: Icons.widgets_outlined,
-              description: 'Five prayer buttons. Tap to mark done.',
+              description:
+                  'Five designs. Mark prayers without opening the app.',
               onTap: addHomeWidget,
             ),
           SettingsItem(
