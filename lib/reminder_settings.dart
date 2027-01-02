@@ -171,7 +171,7 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
           subtitle: Text(
             tr(
               context,
-              '15 minutes before a prayer’s time ends, if you haven’t marked it.',
+              '15 minutes before a prayer’s time ends, or before midnight for Isyak, if you haven’t marked it.',
             ),
           ),
           value: j.prayerTimes.checks,

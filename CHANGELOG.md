@@ -6,7 +6,8 @@ Each version tag identifies one feature edition.
 
 Fifteen minutes before a prayer's time ends, Android asks "Have you prayed Asar?" if that prayer is still unmarked. A prayer marked Done or Missed, in the app or on the widget, is never asked about, and neither is an exempt one. Marking the prayer removes the question.
 
-- Zohor, Asar, and Maghrib end when the next prayer starts. Subuh ends at sunrise. Isyak is asked about 15 minutes before the next Subuh, and tapping that question opens yesterday in History.
+- Zohor, Asar, and Maghrib end when the next prayer starts. Subuh ends at sunrise. Isyak is asked about 15 minutes before midnight.
+- **Mark as done** on the notification records the prayer without opening the app.
 - **Settings → Notifications → Unmarked prayer reminder** turns it on or off. It starts on for anyone who already has prayer-time notifications on, and off for everyone else.
 
 ## v1.44.1 — Safer backups

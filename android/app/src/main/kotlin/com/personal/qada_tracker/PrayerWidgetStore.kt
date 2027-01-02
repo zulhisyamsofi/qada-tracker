@@ -13,7 +13,14 @@ internal object PrayerWidgetStore {
     fun read(context: Context): JSONObject? = JournalFile.openExisting(context)?.use { read(it) }
 
     fun toggle(context: Context, prayer: String, expectedDay: String,
-                clock: () -> Calendar = { Calendar.getInstance() }): WidgetWriteResult {
+                clock: () -> Calendar = { Calendar.getInstance() }): WidgetWriteResult = write(context, prayer, expectedDay, clock, markOnly = false)
+
+    /** Marks an unrecorded prayer performed. Any existing record is left alone. */
+    fun mark(context: Context, prayer: String, expectedDay: String,
+                clock: () -> Calendar = { Calendar.getInstance() }): WidgetWriteResult = write(context, prayer, expectedDay, clock, markOnly = true)
+
+    private fun write(context: Context, prayer: String, expectedDay: String,
+                clock: () -> Calendar, markOnly: Boolean): WidgetWriteResult {
         require(prayer in PrayerWidgetPolicy.prayers)
         val db = JournalFile.openExisting(context, writable = true) ?: return WidgetWriteResult.UNAVAILABLE
         db.use {
@@ -27,6 +34,7 @@ internal object PrayerWidgetStore {
                 val root = read(db) ?: return WidgetWriteResult.UNAVAILABLE
                 PrayerWidgetPolicy.validate(root, date)
                 if (PrayerWidgetPolicy.status(root, date, prayer) == "exempt") return WidgetWriteResult.EXEMPT
+                if (markOnly && PrayerWidgetPolicy.status(root, date, prayer) != "unrecorded") return WidgetWriteResult.SAVED
                 val clearing = PrayerWidgetPolicy.status(root, date, prayer) == "performed"
                 if (!clearing) {
                     // Check the saved source and dated timetable under the same

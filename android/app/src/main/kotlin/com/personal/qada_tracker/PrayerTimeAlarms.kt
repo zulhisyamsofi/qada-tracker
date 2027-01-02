@@ -155,6 +155,7 @@ class PrayerTimeReceiver : BroadcastReceiver() {
             try {
                 if (intent.action == PrayerTimeAlarms.CHECK) PrayerTimeAlarms.deliver(context.applicationContext, intent)
                 else if (intent.action == PrayerChecks.CHECK) PrayerChecks.deliver(context.applicationContext)
+                else if (intent.action == PrayerChecks.DONE) PrayerChecks.markDone(context.applicationContext, intent)
                 else PrayerTimeAlarms.configure(context.applicationContext, force = true)
             } catch (error: Exception) { Log.w("PrayerTimeAlarms", "Unable to schedule prayer alerts", error) }
             finally { pending.finish() }

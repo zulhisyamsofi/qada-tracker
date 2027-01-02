@@ -7,17 +7,23 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/** Asks about a prayer that is still unrecorded shortly before its time ends. */
+/** Asks about a prayer that is still unrecorded shortly before its time ends,
+ *  or before midnight for Isyak. */
 internal object PrayerChecks {
     const val CHECK = "com.personal.qada_tracker.PRAYER_CHECK"
-    const val OPEN_HISTORY = "open_prayer_check_history"
+    const val DONE = "com.personal.qada_tracker.PRAYER_CHECK_DONE"
     private const val ID = 2400
     private const val CHANNEL = "prayer_check"
     private fun prefs(context: Context) = context.getSharedPreferences("prayer_checks", Context.MODE_PRIVATE)
@@ -28,7 +34,7 @@ internal object PrayerChecks {
     fun channel(context: Context) {
         if (Build.VERSION.SDK_INT >= 26) notifications(context).createNotificationChannel(NotificationChannel(
             CHANNEL, "Unmarked prayer reminder", NotificationManager.IMPORTANCE_DEFAULT
-        ).apply { description = "A question 15 minutes before a prayer's time ends, when that prayer is still unrecorded." })
+        ).apply { description = "A question 15 minutes before a prayer's time ends, or before midnight for Isyak, when that prayer is still unrecorded." })
     }
     fun notificationsAllowed(context: Context): Boolean = PrayerReminders.appNotificationsAllowed(context) &&
         (Build.VERSION.SDK_INT < 26 || notifications(context).getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
@@ -60,7 +66,7 @@ internal object PrayerChecks {
         // One alarm at a time. A check that Android delayed past its own time
         // stays first in line until it is handled or its prayer has ended.
         val handled = prefs(context).getString("handled", null)
-        val next = calendar?.takeIf { it.key == config.key }?.let { PrayerTimePolicy.checks(it.entries) }
+        val next = calendar?.takeIf { it.key == config.key }?.let { PrayerTimePolicy.checks(it.entries, it.timezone) }
             ?.firstOrNull { it.endsAt > now && token(it, config.key) != handled }
         if (next == null) {
             alarms(context).cancel(pending(context))
@@ -82,7 +88,7 @@ internal object PrayerChecks {
         val calendar = PrayerTimeStore.calendar(context)?.takeIf { it.key == config?.key }
         if (config != null && journal != null && config.checks && calendar != null) {
             val handled = prefs(context).getString("handled", null)
-            val check = PrayerTimePolicy.checks(calendar.entries).firstOrNull { now >= it.at && now < it.endsAt }
+            val check = PrayerTimePolicy.checks(calendar.entries, calendar.timezone).firstOrNull { now >= it.at && now < it.endsAt }
                 ?.takeIf { token(it, config.key) != handled }
             if (check != null) {
                 prefs(context).edit().putString("handled", token(check, config.key)).commit()
@@ -96,26 +102,50 @@ internal object PrayerChecks {
         configure(context, config, calendar, now)
     }
 
+    /** The notification's button. Uses the widget's rules for marking today. */
+    fun markDone(context: Context, intent: Intent, clock: () -> Calendar = { Calendar.getInstance() }) {
+        val prayer = intent.getStringExtra("prayer") ?: return
+        val date = intent.getStringExtra("date") ?: return
+        val result = try { PrayerWidgetStore.mark(context, prayer, date, clock) } catch (error: Exception) {
+            Log.w("PrayerChecks", "Could not save prayer", error)
+            WidgetWriteResult.UNAVAILABLE
+        }
+        val malay = PrayerTimeStore.config(context)?.journal?.optString("language") == "ms"
+        val label = PrayerTimePolicy.labels[PrayerTimePolicy.names.indexOf(prayer)]
+        // A failed save keeps the question, so nothing looks recorded when it is not.
+        val message = if (result == WidgetWriteResult.SAVED) { if (malay) "$label direkod untuk hari ini" else "$label recorded for today" }
+            else if (malay) "Tidak dapat disimpan. Buka Qada Tracker dan cuba lagi." else "Could not save. Open Qada Tracker and try again."
+        Handler(Looper.getMainLooper()).post { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+        if (result != WidgetWriteResult.SAVED) return
+        configure(context, clock().timeInMillis)
+        context.sendBroadcast(Intent(PrayerHomeWidget.JOURNAL_CHANGED).setPackage(context.packageName))
+        PrayerWidgetStore.read(context)?.let { PrayerReminders.sync(context, it.optBoolean("reminderEnabled", false), clock()) }
+        PrayerHomeWidget.refreshAll(context)
+    }
+
     private fun post(context: Context, check: PrayerCheck, timezone: String, malay: Boolean, now: Long) {
         val index = PrayerTimePolicy.names.indexOf(check.slot.prayer)
         val label = PrayerTimePolicy.labels[index]
-        // Isyak ends before the next dawn, when Today already shows the new day.
-        val overnight = check.slot.prayer == "isyak"
         val end = SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone(timezone) }.format(Date(check.endsAt))
-        val title = if (malay) "Sudah solat $label${if (overnight) " malam tadi" else ""}?"
-            else "Have you prayed ${if (overnight) "last night's " else ""}$label?"
-        val text = if (malay) "Belum ditandakan. Waktu $label tamat pada $end."
+        val title = if (malay) "Sudah solat $label?" else "Have you prayed $label?"
+        // Isyak itself lasts until dawn, so do not say that it ends at midnight.
+        val text = if (check.slot.prayer == "isyak") { if (malay) "Belum ditandakan. Sudah hampir tengah malam." else "It isn't marked yet. It's almost midnight." }
+            else if (malay) "Belum ditandakan. Waktu $label tamat pada $end."
             else "It isn't marked yet. $label ends at $end."
         val open = PendingIntent.getActivity(context, ID, Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(PrayerReminders.OPEN_TODAY, !overnight)
-            putExtra(OPEN_HISTORY, overnight)
+            putExtra(PrayerReminders.OPEN_TODAY, true)
+        }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val done = PendingIntent.getBroadcast(context, ID, Intent(context, PrayerTimeReceiver::class.java).apply {
+            action = DONE
+            putExtra("prayer", check.slot.prayer); putExtra("date", check.slot.date)
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         @Suppress("DEPRECATION")
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
         builder.setSmallIcon(R.drawable.notification_icon).setContentTitle(title).setContentText(text)
             .setContentIntent(open).setAutoCancel(true)
-        // Tapping opens today or yesterday, so the question cannot outlive the day.
+            .addAction(Notification.Action.Builder(null as Icon?, if (malay) "Tandakan selesai" else "Mark as done", done).build())
+        // Tapping opens Today and the button marks today, so the question cannot outlive the day.
         if (Build.VERSION.SDK_INT >= 26) {
             val midnight = PrayerWidgetPolicy.nextMidnight(Calendar.getInstance().apply { timeInMillis = now })
             builder.setTimeoutAfter(midnight.timeInMillis - now)

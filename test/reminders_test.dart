@@ -56,24 +56,6 @@ void main() {
       expect(calls.last.arguments, {'enabled': false});
     },
   );
-  test('an Isyak reminder tap asks the app to open History', () async {
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'initialHistoryTap') return true;
-      if (call.method == 'access') return {'checkNotifications': false};
-      return null;
-    });
-    final service = ReminderService(channel: channel, supported: true);
-    expect(await service.initialHistoryTap(), isTrue);
-    expect((await service.access()).checkNotifications, isFalse);
-    var opened = 0;
-    service.onOpenHistory = () => opened++;
-    await messenger.handlePlatformMessage(
-      channel.name,
-      channel.codec.encodeMethodCall(const MethodCall('openHistory')),
-      (_) {},
-    );
-    expect(opened, 1);
-  });
   test(
     'old journals follow the prayer-time alerts until a choice is saved',
     () {

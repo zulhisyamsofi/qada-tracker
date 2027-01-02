@@ -33,6 +33,7 @@ class PrayerChecksTest {
     private lateinit var oldZone: TimeZone
     private val key = "waktusolat-v2:kuala_lumpur:3.1390:101.6869"
     private val names = PrayerTimePolicy.names
+    private val ZONE = "Asia/Kuala_Lumpur"
     private val manager get() = context.getSystemService(NotificationManager::class.java)
     private val posted: Notification? get() = manager.activeNotifications.singleOrNull { it.id == 2400 }?.notification
     private val title get() = posted?.extras?.getString(Notification.EXTRA_TITLE)
@@ -76,14 +77,11 @@ class PrayerChecksTest {
     @After fun cleanup() { file.delete(); TimeZone.setDefault(oldZone) }
 
     @Test fun eachPrayerIsCheckedFifteenMinutesBeforeItEnds() {
-        val checks = PrayerTimePolicy.checks(slots()).filter { it.slot.date == "2026-11-14" }.associate { it.slot.prayer to it.at }
+        val checks = PrayerTimePolicy.checks(slots(), ZONE).filter { it.slot.date == "2026-11-14" }.associate { it.slot.prayer to it.at }
         assertEquals(mapOf("subuh" to at(14, 6, 45), "zohor" to at(14, 15, 45), "asar" to at(14, 18, 45),
-            "maghrib" to at(14, 19, 45), "isyak" to at(15, 4, 45)), checks)
-        // The last Isyak has no known end, and neither does Subuh without a sunrise.
-        assertFalse(PrayerTimePolicy.checks(slots()).any { it.slot.prayer == "isyak" && it.slot.date == "2026-11-18" })
-        assertFalse(PrayerTimePolicy.checks(slots().map { it.copy(sunriseAt = null) }).any { it.slot.prayer == "subuh" })
-        // A missing month must not stretch Isyak to a later Subuh.
-        assertFalse(PrayerTimePolicy.checks(slots().filter { it.date != "2026-11-15" }).any { it.slot.prayer == "isyak" && it.slot.date == "2026-11-14" })
+            "maghrib" to at(14, 19, 45), "isyak" to at(14, 23, 45)), checks)
+        // Subuh without a saved sunrise has no known end.
+        assertFalse(PrayerTimePolicy.checks(slots().map { it.copy(sunriseAt = null) }, ZONE).any { it.slot.prayer == "subuh" })
     }
 
     @Test fun asksOnceAboutAnUnrecordedPrayerAndSchedulesTheNextCheck() {
@@ -108,7 +106,7 @@ class PrayerChecksTest {
             PrayerChecks.configure(context, null, null, at(15, 18, 46))
         }
         save(journal().put("startDate", "2026-11-15"))
-        PrayerChecks.deliver(context, at(15, 4, 45))
+        PrayerChecks.deliver(context, at(14, 23, 45))
         assertNull(posted)
     }
 
@@ -137,16 +135,46 @@ class PrayerChecksTest {
         assertNull(posted)
     }
 
-    @Test fun isyakIsAskedAboutBeforeDawnAndOpensHistory() {
+    @Test fun isyakIsAskedAboutBeforeMidnight() {
         save(journal())
-        PrayerChecks.configure(context, at(14, 23))
-        assertEquals(at(15, 4, 45), alarm)
-        PrayerChecks.deliver(context, at(15, 4, 45))
-        assertEquals("Have you prayed last night's Isyak?", title)
-        assertEquals("It isn't marked yet. Isyak ends at 5:00 AM.", text)
-        val intent = shadowOf(posted!!.contentIntent).savedIntent
-        assertTrue(intent.getBooleanExtra(PrayerChecks.OPEN_HISTORY, false))
-        assertFalse(intent.getBooleanExtra(PrayerReminders.OPEN_TODAY, true))
+        PrayerChecks.configure(context, at(14, 21))
+        assertEquals(at(14, 23, 45), alarm)
+        PrayerChecks.deliver(context, at(14, 23, 45))
+        assertEquals("Have you prayed Isyak?", title)
+        assertEquals("It isn't marked yet. It's almost midnight.", text)
+        assertEquals(at(15, 6, 45), alarm)
+    }
+
+    private fun press(action: Notification.Action, day: Int, hour: Int, minute: Int) = PrayerChecks.markDone(
+        context, shadowOf(action.actionIntent).savedIntent) { Calendar.getInstance().apply { timeInMillis = at(day, hour, minute) } }
+    private fun status(day: Int, prayer: String) = PrayerExemptions.status(PrayerWidgetStore.read(context)!!, "2026-11-$day", prayer)
+
+    @Test fun theButtonMarksThePrayerWithoutOpeningTheAppAndRemovesTheQuestion() {
+        save(journal())
+        PrayerChecks.deliver(context, at(14, 18, 45))
+        val action = posted!!.actions.single()
+        assertEquals("Mark as done", action.title)
+        assertTrue(shadowOf(action.actionIntent).isBroadcastIntent)
+        press(action, 14, 18, 46)
+        assertEquals("performed", status(14, "asar"))
+        assertEquals("unrecorded", status(14, "zohor"))
+        assertNull(posted)
+        // A second press never clears the mark, unlike a tap on the widget.
+        press(action, 14, 18, 47)
+        assertEquals("performed", status(14, "asar"))
+    }
+
+    @Test fun theButtonNeverReplacesAnotherRecordOrMarksAnotherDay() {
+        val root = journal(); save(root)
+        PrayerChecks.deliver(context, at(14, 23, 45))
+        val action = posted!!.actions.single()
+        press(action, 15, 0, 1)
+        assertEquals("unrecorded", status(14, "isyak"))
+        assertEquals("unrecorded", status(15, "isyak"))
+        assertNotNull(posted)
+        mark(root, 14, "isyak", "missed"); save(root)
+        press(action, 14, 23, 50)
+        assertEquals("missed", status(14, "isyak"))
     }
 
     @Test fun malayText() {
@@ -154,8 +182,10 @@ class PrayerChecksTest {
         PrayerChecks.deliver(context, at(14, 6, 45))
         assertEquals("Sudah solat Subuh?", title)
         assertEquals("Belum ditandakan. Waktu Subuh tamat pada 7:00 AM.", text)
-        PrayerChecks.deliver(context, at(15, 4, 45))
-        assertEquals("Sudah solat Isyak malam tadi?", title)
+        PrayerChecks.deliver(context, at(14, 23, 45))
+        assertEquals("Sudah solat Isyak?", title)
+        assertEquals("Belum ditandakan. Sudah hampir tengah malam.", text)
+        assertEquals("Tandakan selesai", posted!!.actions.single().title)
     }
 
     @Test fun aDelayedCheckIsKeptUntilThePrayerEndsAndThenDropped() {

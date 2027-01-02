@@ -160,22 +160,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
         setState(() => tab = 0);
       }
     };
-    // History opens on yesterday, the day of an Isyak that ends at dawn.
-    void openYesterday() => setState(() {
-      tab = 2;
-      selectedDay = null;
-    });
-    reminders.onOpenHistory = () {
-      if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        openYesterday();
-      }
-    };
-    unawaited(
-      reminders.initialHistoryTap().then((open) {
-        if (mounted && open) openYesterday();
-      }),
-    );
     unawaited(
       reminders.initialPrayerTimesTap().then((open) {
         if (mounted && open) setState(() => tab = 0);
@@ -218,7 +202,6 @@ class _JournalHomeState extends ConsumerState<JournalHome>
     }
     reminders.onOpenToday = null;
     reminders.onOpenPrayerTimes = null;
-    reminders.onOpenHistory = null;
     homeWidget.onJournalChanged = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

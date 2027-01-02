@@ -57,9 +57,9 @@ Exempt prayers do not inflate the History badge, unrecorded counts, or required-
 
 ## Unmarked prayer reminder
 
-**Settings → Notifications → Unmarked prayer reminder** asks about a prayer that is still unrecorded 15 minutes before its time ends. Zohor, Asar, and Maghrib end when the next prayer starts, Subuh ends at sunrise (Syuruk), and Isyak ends at the next Subuh. It covers all five prayers, whatever is selected under **Notify me for**.
+**Settings → Notifications → Unmarked prayer reminder** asks about a prayer that is still unrecorded 15 minutes before its time ends. Zohor, Asar, and Maghrib end when the next prayer starts, and Subuh ends at sunrise (Syuruk). Isyak is asked about 15 minutes before midnight instead, although its time lasts until the next Subuh. It covers all five prayers, whatever is selected under **Notify me for**.
 
-Android reads the saved journal when the reminder is due, so a mark made in the app or on the widget counts. Performed, missed, and exempt prayers are never asked about. Each prayer is asked about once, and recording it removes the question. A tap opens Today, or yesterday in History for Isyak. The reminder never changes a record or adds qada.
+Android reads the saved journal when the reminder is due, so a mark made in the app or on the widget counts. Performed, missed, and exempt prayers are never asked about. Each prayer is asked about once, and recording it removes the question. **Mark as done** on the notification records the prayer as performed without opening the app, and never replaces an existing record. A tap elsewhere on it opens Today. An unanswered question disappears at midnight.
 
 It follows the saved timetable of your selected place, so it stops when downloaded times run out. It needs the same Android notification and **alarms & reminders** access as the other reminders, and has its own Android channel. It starts on if prayer-time notifications were already on when you updated, and when you accept reminders in the walkthrough. Otherwise it is off.
 
